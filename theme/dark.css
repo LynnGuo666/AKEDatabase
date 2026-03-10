@@ -21,7 +21,7 @@ body {
 
 /* ---------- 左侧边栏 ---------- */
 .sidebar {
-    width: 280px;
+    width: 200px;
     background-color: #1e2b3c;
     border-right: 1px solid #2a3a4f;
     display: flex;
@@ -32,7 +32,7 @@ body {
 
 .brand {
     padding: 24px 20px 16px 20px;
-    font-size: 1.9rem;
+    font-size: 1.5rem;
     font-weight: 600;
     color: #ffffff;
     border-bottom: 1px solid #2a3a4f;
