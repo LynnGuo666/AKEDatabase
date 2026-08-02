@@ -5,7 +5,10 @@ import { useGameMaps, type GameMaps } from '../../data/useGameMaps';
 import { text, type Table, type TableRow } from '../../data/TableStore';
 import { diffSignature, pick, valuesBy } from '../shared/versionDiff';
 import { useVersionComparison } from '../shared/useVersionComparison';
-import { analyzeAttrWithModifiers, FORMULA_TO_MODTYPE, type AttrModifier } from '../shared/stats';
+import { analyzeAttrWithModifiers } from '../shared/stats';
+import { formatAttrModifiers, loadBuffModifiers } from '../shared/buffLoader';
+
+export { formatAttrModifiers } from '../shared/buffLoader';
 
 /**
  * displayType → 排序权重。
@@ -14,9 +17,6 @@ import { analyzeAttrWithModifiers, FORMULA_TO_MODTYPE, type AttrModifier } from 
  * 数值沿用旧站点的约定，保证列表顺序一致。
  */
 const RARITY_BY_DISPLAY_TYPE: Record<number, number> = { 0: 2, 3: 3, 1: 4, 4: 5, 2: 6 };
-
-/** 旧版本的元素抗性属性编号（物理/自然/结晶/脉冲/火/以太）。 */
-const LEGACY_ELEMENT_RESISTANCE_ATTR_TYPES = [80, 81, 82, 83, 84, 85];
 
 const ELEMENT_RESISTANCE_ATTR_TYPES: Record<string, number> = {
     physicalResistance: 94,
@@ -78,27 +78,6 @@ interface AttrTemplateRow extends TableRow {
 
 interface DistributionRow extends TableRow {
     areaName?: unknown;
-}
-
-interface BuffData {
-    attributeModifier?: { attributeModifiers?: { attributeType?: string; formulaItem?: string; param?: Record<string, unknown> }[] };
-    blackboard?: { key?: string; valueFloat?: number; valueDouble?: number; value?: number }[];
-}
-
-/** Buff 数据（Json 域，非 TableCfg），按 id 缓存避免重复请求。 */
-const buffCache = new Map<string, Promise<BuffData | null>>();
-
-function loadBuff(client: ReturnType<typeof useDataClient>, id: string): Promise<BuffData | null> {
-    if (!buffCache.has(id)) {
-        buffCache.set(
-            id,
-            client
-                .json<BuffData>(`/public/Json/BuffData/${id}.json`)
-                .then(data => data ?? null)
-                .catch(() => null)
-        );
-    }
-    return buffCache.get(id)!;
 }
 
 interface EnemyMetaSnapshot {
@@ -326,65 +305,7 @@ export function useEnemyList(): { enemies: EnemySummary[] | null; error: Error |
     return { enemies, error };
 }
 
-/** 格式化属性修饰符（迁移自旧 formatAttrModifiers）。 */
-export function formatAttrModifiers(
-    modifiers: readonly AttrModifier[] | undefined,
-    maps: GameMaps,
-    showHidden: boolean,
-    fallbackName: (attrType: number) => string
-): string {
-    if (!modifiers || modifiers.length === 0) return '';
-    const attrMap = maps.ATTR_MAP ?? {};
-    const modifierTypeMap = maps.MODIFIER_TYPE_MAP ?? {};
-    return modifiers
-        .filter(modifier => !LEGACY_ELEMENT_RESISTANCE_ATTR_TYPES.includes(modifier.attrType))
-        .map(modifier => {
-            const name = attrMap[String(modifier.attrType)] ?? fallbackName(modifier.attrType);
-            const val = modifier.attrValue;
-            const isMult = [1, 4, 6, 8].includes(modifier.modifierType);
-            const converted = modifier.modifierType === 4 || modifier.modifierType === 8;
-            const displayVal = converted ? val - 1 : val;
-            const displayText = `${displayVal > 0 ? '+' : ''}${(displayVal * 100).toFixed(1)}%`;
-            const textPart = isMult
-                ? `${name} ${displayText}${converted ? '（转换）' : ''}`
-                : `${name} ${val > 0 ? '+' : ''}${val}`;
-            if (!showHidden) return textPart;
-            const modName = modifierTypeMap[String(modifier.modifierType)] ?? '';
-            return modName ? `${textPart} [${modName}]` : textPart;
-        })
-        .join(', ');
-}
 
-async function loadBuffModifiers(
-    buffIds: string[],
-    client: ReturnType<typeof useDataClient>,
-    maps: GameMaps
-): Promise<AttrModifier[]> {
-    const attrEnMap = maps.ATTR_MAP_EN ?? {};
-    const attrNameToId: Record<string, number> = {};
-    for (const [id, name] of Object.entries(attrEnMap)) attrNameToId[name] = Number(id);
-
-    const buffs = await Promise.all(buffIds.map(id => loadBuff(client, id)));
-    return buffs.flatMap((buff): AttrModifier[] => {
-        const modifiers = buff?.attributeModifier?.attributeModifiers ?? [];
-        if (!modifiers.length) return [];
-        const blackboard: Record<string, number> = {};
-        (buff?.blackboard ?? []).forEach(row => {
-            blackboard[String(row.key ?? '')] = Number(row.valueFloat ?? row.valueDouble ?? row.value ?? 0);
-        });
-        return modifiers.flatMap(modifier => {
-            const attrType = attrNameToId[String(modifier.attributeType)];
-            const modifierType = FORMULA_TO_MODTYPE[String(modifier.formulaItem)];
-            if (attrType === undefined || modifierType === undefined) return [];
-            const param = (modifier.param ?? {}) as Record<string, unknown>;
-            const value = param.useBlackboardKey && param.blackboardKey
-                ? blackboard[String(param.blackboardKey)] ?? Number(param.value ?? 0)
-                : Number(param.value ?? 0);
-            if (!Number.isFinite(value)) return [];
-            return [{ attrType, modifierType, attrValue: value }];
-        });
-    });
-}
 
 async function normalizeRawDetail(
     raw: EnemyRawDetail,
