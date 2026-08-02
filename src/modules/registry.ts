@@ -90,6 +90,39 @@ export const MODULES: ModuleRegistry = [
         )
     },
     {
+        id: 'v3_mission',
+        titleKey: 'modules.mission.title',
+        descriptionKey: 'modules.mission.description',
+        priority: 12,
+        icon: ModuleIcon.v3_mission,
+        hidden: true,
+        component: lazy(() => import('./mission/MissionModule').then(m => ({ default: m.MissionModule })))
+    },
+    {
+        id: 'baker',
+        titleKey: 'modules.baker.title',
+        descriptionKey: 'modules.baker.description',
+        priority: 23,
+        icon: ModuleIcon.baker,
+        component: lazy(() => import('./baker/BakerModule').then(m => ({ default: m.BakerModule })))
+    },
+    {
+        id: 'v3_cc',
+        titleKey: 'modules.cc.title',
+        descriptionKey: 'modules.cc.description',
+        priority: 24,
+        icon: ModuleIcon.v3_cc,
+        component: lazy(() => import('./cc/CcModule').then(m => ({ default: m.CcModule })))
+    },
+    {
+        id: 'season_tower',
+        titleKey: 'modules.season_tower.title',
+        descriptionKey: 'modules.season_tower.description',
+        priority: 2,
+        icon: ModuleIcon.season_tower,
+        component: lazy(() => import('./season_tower/SeasonTowerModule').then(m => ({ default: m.SeasonTowerModule })))
+    },
+    {
         id: 'research',
         titleKey: 'modules.research.title',
         descriptionKey: 'modules.research.description',

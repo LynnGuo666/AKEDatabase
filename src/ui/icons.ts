@@ -1,5 +1,6 @@
 import {
     Bars,
+    BookOpen,
     Box,
     Calendar,
     Camera,
@@ -63,6 +64,7 @@ export const ModuleIcon = {
     v3_cc: Puzzle,
     season_tower: Cube,
     baker: Comment,
+    v3_mission: BookOpen,
     research: Flask,
     about: CircleInfo,
     settings: Sliders
