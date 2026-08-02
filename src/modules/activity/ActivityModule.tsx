@@ -65,7 +65,7 @@ function ActivityDetailView({ activity, detail }: { activity: ActivitySummary; d
         <div className="space-y-6">
             <header className="flex items-start gap-4">
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="size-20 shrink-0 rounded-large bg-surface-secondary object-contain"
                     src={activity.image}
                     onError={event => {
@@ -197,7 +197,7 @@ function ActivityDetail({ activity }: { activity: ActivitySummary | null }) {
             <div className="space-y-6">
                 <header className="flex items-start gap-4">
                     {activity.image ? (
-                        <img alt="" className="size-20 rounded-large bg-surface-secondary object-contain" src={activity.image} />
+                        <img alt="" loading="lazy" decoding="async" className="size-20 rounded-large bg-surface-secondary object-contain" src={activity.image} />
                     ) : null}
                     <div className="min-w-0">
                         <h2 className="truncate text-2xl font-semibold">{activity.name}</h2>

@@ -36,7 +36,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
         <div className="space-y-6">
             <header className="flex items-start gap-4">
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="size-20 shrink-0 rounded-large bg-surface-secondary object-cover"
                     src={client.dataSource.resolveImageUrl(character.icon)}
                 />
@@ -57,7 +57,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                     ) : null}
                 </div>
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="hidden h-48 w-28 shrink-0 rounded-large bg-surface-secondary object-contain lg:block"
                     src={client.dataSource.resolveImageUrl(portrait)}
                     onError={event => { event.currentTarget.style.display = 'none'; }}
@@ -147,7 +147,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                                 <div key={skill.skillKey} className="space-y-1.5">
                                     <div className="flex items-center gap-2">
                                         {skill.icon ? (
-                                            <img alt="" className="size-8 rounded object-contain" src={client.dataSource.resolveImageUrl(skill.icon)} onError={e => { e.currentTarget.style.display = 'none'; }} />
+                                            <img alt="" loading="lazy" decoding="async" className="size-8 rounded object-contain" src={client.dataSource.resolveImageUrl(skill.icon)} onError={e => { e.currentTarget.style.display = 'none'; }} />
                                         ) : null}
                                         <span className="text-sm font-medium">{skill.prefix ? `${skill.prefix}·` : ''}{skill.name}</span>
                                     </div>
@@ -179,7 +179,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                         {spaceshipSkills.map((skill, index) => (
                             <div key={index} className="rounded-medium border border-border p-3">
                                 <div className="flex items-center gap-2">
-                                    {skill.icon ? <img alt="" className="size-6 rounded object-contain" src={client.dataSource.resolveImageUrl(skill.icon)} onError={e => { e.currentTarget.style.display = 'none'; }} /> : null}
+                                    {skill.icon ? <img alt="" loading="lazy" decoding="async" className="size-6 rounded object-contain" src={client.dataSource.resolveImageUrl(skill.icon)} onError={e => { e.currentTarget.style.display = 'none'; }} /> : null}
                                     <span className="text-sm font-medium">{skill.talentName}</span>
                                     {skill.roomTypeName ? <Chip size="sm" variant="secondary">{skill.roomTypeName}</Chip> : null}
                                 </div>

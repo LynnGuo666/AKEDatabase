@@ -71,7 +71,7 @@ function SeriesDetailView({ series, detail }: { series: DungeonSeriesSummary; de
             <header className="flex items-start gap-4">
                 {series.image ? (
                     <img
-                        alt=""
+                        alt="" loading="lazy" decoding="async"
                         className="size-20 rounded-large bg-surface-secondary object-contain"
                         src={client.dataSource.resolveImageUrl(series.image)}
                         onError={event => {

@@ -61,7 +61,7 @@ function ItemDetailView({ item, detail }: { item: ItemSummary; detail: ItemDetai
         <div className="space-y-6">
             <header className="flex items-start gap-4">
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="size-20 shrink-0 rounded-large bg-surface-secondary object-contain"
                     src={client.dataSource.resolveImageUrl(item.icon)}
                 />

@@ -55,7 +55,7 @@ function WeaponDetailView({ weapon, detail }: { weapon: WeaponSummary; detail: W
         <div className="space-y-6">
             <header className="flex items-start gap-4">
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="size-20 shrink-0 rounded-large bg-surface-secondary object-contain"
                     src={client.dataSource.resolveImageUrl(weapon.icon)}
                 />
@@ -79,7 +79,7 @@ function WeaponDetailView({ weapon, detail }: { weapon: WeaponSummary; detail: W
                     {decoDesc ? <p className="mt-1 text-sm whitespace-pre-wrap text-muted">{decoDesc}</p> : null}
                 </div>
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="hidden h-40 w-40 shrink-0 rounded-large bg-surface-secondary object-contain lg:block"
                     src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/gachaweapon/${iconId}.png`)}
                     onError={event => {
@@ -168,7 +168,7 @@ function WeaponDetailView({ weapon, detail }: { weapon: WeaponSummary; detail: W
                                                         Number(item.count ?? 0) <= 0 ? null : (
                                                             <div key={itemIndex} className="flex items-center gap-2 py-0.5 text-sm">
                                                                 <img
-                                                                    alt=""
+                                                                    alt="" loading="lazy" decoding="async"
                                                                     className="size-5 rounded object-contain"
                                                                     src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${detail.items[String(item.id ?? '')]?.iconId ?? item.id}.png`)}
                                                                     onError={event => {

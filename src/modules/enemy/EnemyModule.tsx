@@ -257,7 +257,7 @@ function EnemyDetailView({ enemy, detail }: { enemy: EnemySummary; detail: Enemy
         <div className="space-y-6">
             <header className="flex items-start gap-4">
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="size-20 shrink-0 rounded-large bg-surface-secondary object-contain"
                     src={client.dataSource.resolveImageUrl(enemy.icon)}
                 />
@@ -283,7 +283,7 @@ function EnemyDetailView({ enemy, detail }: { enemy: EnemySummary; detail: Enemy
                     </div>
                 </div>
                 <img
-                    alt=""
+                    alt="" loading="lazy" decoding="async"
                     className="hidden h-40 w-40 shrink-0 rounded-large bg-surface-secondary object-contain lg:block"
                     src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/monstericonbig/${enemy.templateId}.png`)}
                     onError={event => {

@@ -37,7 +37,7 @@ function SeasonDetail({ season }: { season: SeasonTowerSeason | null }) {
             <header className="flex items-start gap-4">
                 {season.imageUrl ? (
                     <img
-                        alt=""
+                        alt="" loading="lazy" decoding="async"
                         className="size-20 shrink-0 rounded-large bg-surface-secondary object-contain"
                         src={client.dataSource.resolveImageUrl(season.imageUrl)}
                         onError={event => { event.currentTarget.style.display = 'none'; }}
