@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTables } from '../../data/context';
 import { gameIcon } from '../../data/icons';
 import { useGameMaps, type GameMaps } from '../../data/useGameMaps';
@@ -24,10 +24,6 @@ export interface CharacterSummary {
 interface CharacterRow extends TableRow {
     name?: unknown;
     rarity?: number;
-    mainAttrType?: string;
-}
-
-interface GrowthRow extends TableRow {
     charTypeId?: string;
     profession?: string | number;
     weaponType?: string | number;
@@ -38,17 +34,12 @@ function byRarityThenId(a: CharacterSummary, b: CharacterSummary): number {
     return (b.rarity || 0) - (a.rarity || 0) || a.charId.localeCompare(b.charId, 'en');
 }
 
-function buildSummaries(
-    chars: Table<CharacterRow>,
-    growth: Table<GrowthRow>,
-    maps: GameMaps
-): CharacterSummary[] {
+function buildSummaries(chars: Table<CharacterRow>, maps: GameMaps): CharacterSummary[] {
     return Object.entries(chars)
         .map(([charId, row]) => {
-            const grow = growth[charId] ?? {};
-            const professionId = String(grow.profession ?? '');
-            const weaponTypeId = String(grow.weaponType ?? '');
-            const charTypeId = String(grow.charTypeId ?? '');
+            const professionId = String(row.profession ?? '');
+            const weaponTypeId = String(row.weaponType ?? '');
+            const charTypeId = String(row.charTypeId ?? '');
             return {
                 charId,
                 name: text(row.name, charId),
@@ -82,12 +73,9 @@ export function useCharacterList(): {
 
         void (async () => {
             try {
-                const [chars, growth] = await Promise.all([
-                    tables.table<CharacterRow>('CharacterTable'),
-                    tables.table<GrowthRow>('CharGrowthTable')
-                ]);
+                const chars = await tables.table<CharacterRow>('CharacterTable');
                 if (cancelled) return;
-                setCharacters(buildSummaries(chars, growth, maps));
+                setCharacters(buildSummaries(chars, maps));
             } catch (reason) {
                 if (cancelled) return;
                 setError(reason instanceof Error ? reason : new Error(String(reason)));
@@ -100,28 +88,4 @@ export function useCharacterList(): {
     }, [tables, maps]);
 
     return { characters, error: error ?? mapsError };
-}
-
-/** 从角色列表里汇总出各维度的可选筛选值，保持数据里出现的顺序。 */
-export function useFilterOptions(characters: CharacterSummary[] | null) {
-    return useMemo(() => {
-        const rarities = new Set<number>();
-        const charTypes = new Map<string, string>();
-        const professions = new Map<string, string>();
-        const weaponTypes = new Map<string, string>();
-
-        for (const character of characters ?? []) {
-            if (character.rarity) rarities.add(character.rarity);
-            if (character.charTypeId) charTypes.set(character.charTypeId, character.charType);
-            if (character.professionId) professions.set(character.professionId, character.profession);
-            if (character.weaponTypeId) weaponTypes.set(character.weaponTypeId, character.weaponType);
-        }
-
-        return {
-            rarities: [...rarities].sort((a, b) => b - a),
-            charTypes: [...charTypes.entries()],
-            professions: [...professions.entries()],
-            weaponTypes: [...weaponTypes.entries()]
-        };
-    }, [characters]);
 }
