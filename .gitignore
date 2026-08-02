@@ -6,3 +6,6 @@ tools/r2-sync.local.json
 tools/
 /.agents
 logs
+node_modules/
+dist/
+*.local
