@@ -6,7 +6,8 @@ import { useRouter } from '../../router/context';
 import { EntityListPanel } from '../shared/EntityListPanel';
 import { ListDetailLayout } from '../shared/ListDetailLayout';
 import { filterItems, useListFilters } from '../shared/useListFilters';
-import { useShopGroupDetail, useShopGroupList, type ShopGoods, type ShopGroupSummary } from './useShopData';
+import { ChangeBadge, VersionDiff } from '../shared/versionDiff';
+import { useShopGroupDetail, useShopGroupList, REFRESH_TYPE_LABELS, type ShopGoods, type ShopGroupSummary, type ShopTab } from './useShopData';
 
 /** 商店组只有 21 个，不需要额外筛选维度。 */
 const FACET_KEYS: readonly string[] = [];
@@ -41,19 +42,29 @@ function GoodsCard({ goods }: { goods: ShopGoods }) {
                         ) : null}
                     </Card.Title>
                     <Card.Description className="flex flex-wrap items-center gap-1.5 pt-1">
-                        {goods.currency ? (
-                            <img
-                                alt={goods.currency.name}
-                                className="size-4 object-contain"
-                                decoding="async"
-                                loading="lazy"
-                                src={client.dataSource.resolveImageUrl(goods.currency.icon)}
-                            />
-                        ) : null}
-                        {goods.originalPrice > 0 ? (
-                            <del className="text-muted tabular-nums">{goods.originalPrice.toLocaleString()}</del>
-                        ) : null}
-                        <strong className="tabular-nums">{goods.price.toLocaleString()}</strong>
+                        {goods.isFree ? (
+                            <Chip color="success" size="sm">{t('modules.shop.free', undefined, '免费')}</Chip>
+                        ) : goods.priceCNY ? (
+                            <strong className="tabular-nums">¥{goods.priceCNY}</strong>
+                        ) : goods.priceUSD ? (
+                            <strong className="tabular-nums">${goods.priceUSD}</strong>
+                        ) : (
+                            <>
+                                {goods.currency ? (
+                                    <img
+                                        alt={goods.currency.name}
+                                        className="size-4 object-contain"
+                                        decoding="async"
+                                        loading="lazy"
+                                        src={client.dataSource.resolveImageUrl(goods.currency.icon)}
+                                    />
+                                ) : null}
+                                {goods.originalPrice > 0 ? (
+                                    <del className="text-muted tabular-nums">{goods.originalPrice.toLocaleString()}</del>
+                                ) : null}
+                                <strong className="tabular-nums">{goods.price.toLocaleString()}</strong>
+                            </>
+                        )}
                         {discountPercent > 0 ? (
                             <Chip color="danger" size="sm">
                                 -{discountPercent}%
@@ -62,6 +73,11 @@ function GoodsCard({ goods }: { goods: ShopGoods }) {
                         {goods.limitCount > 0 ? (
                             <Chip size="sm" variant="secondary">
                                 {t('modules.shop.limitCount', { count: goods.limitCount }, `限购 ${goods.limitCount}`)}
+                            </Chip>
+                        ) : null}
+                        {goods.limitRefreshType > 0 ? (
+                            <Chip size="sm" variant="secondary">
+                                {REFRESH_TYPE_LABELS[goods.limitRefreshType] ?? `刷新${goods.limitRefreshType}`}
                             </Chip>
                         ) : null}
                     </Card.Description>
@@ -88,46 +104,33 @@ function GoodsCard({ goods }: { goods: ShopGoods }) {
     );
 }
 
-function GroupDetail({ group }: { group: ShopGroupSummary | null }) {
+function ShopGroupContent({ group, shops }: { group: ShopGroupSummary; shops: ShopTab[] }) {
     const { t } = useI18n();
-    const { detail, error } = useShopGroupDetail(group?.shopGroupId ?? null);
 
-    if (!group) {
-        return (
-            <p className="py-16 text-center text-muted">
-                {t('modules.shop.select', undefined, '请选择商店')}
-            </p>
-        );
+    if (shops.length === 0) {
+        return <p className="py-8 text-center text-muted">{t('modules.shop.empty', undefined, '暂无商品')}</p>;
     }
-
-    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
-
-    const shops = detail?.shops ?? [];
 
     return (
         <div className="space-y-6">
             <header>
                 <div className="min-w-0">
                     <h2 className="truncate text-2xl font-semibold">{group.name}</h2>
-                    {group.shopCount > 1 ? (
-                        <Chip className="mt-2" size="sm" variant="secondary">
-                            {t('modules.shop.shopCount', { count: group.shopCount }, `${group.shopCount} 个分商店`)}
-                        </Chip>
-                    ) : null}
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                        {group.shopCount > 1 ? (
+                            <Chip size="sm" variant="secondary">
+                                {t('modules.shop.shopCount', { count: group.shopCount }, `${group.shopCount} 个分商店`)}
+                            </Chip>
+                        ) : null}
+                        {group.isCashShop ? <Chip size="sm" variant="secondary">{t('modules.shop.cashShop', undefined, '现金')}</Chip> : null}
+                        {group.isRecommend ? <Chip size="sm" variant="secondary">{t('modules.shop.recommend', undefined, '推荐')}</Chip> : null}
+                    </div>
                 </div>
             </header>
 
             <Separator />
 
-            {detail === null ? (
-                <div className="space-y-3">
-                    <Skeleton className="h-10 w-64" />
-                    <Skeleton className="h-40 w-full" />
-                </div>
-            ) : shops.length === 0 ? (
-                <p className="py-8 text-center text-muted">{t('modules.shop.empty', undefined, '暂无商品')}</p>
-            ) : shops.length === 1 ? (
-                // 只有一个分商店时不必套标签页
+            {shops.length === 1 ? (
                 <div className="grid gap-3 md:grid-cols-2">
                     {shops[0]!.goods.map(goods => (
                         <GoodsCard key={goods.goodsId} goods={goods} />
@@ -160,6 +163,41 @@ function GroupDetail({ group }: { group: ShopGroupSummary | null }) {
     );
 }
 
+function GroupDetail({ group }: { group: ShopGroupSummary | null }) {
+    const { t } = useI18n();
+    const { detail, error } = useShopGroupDetail(group?.shopGroupId ?? null);
+
+    if (!group) {
+        return (
+            <p className="py-16 text-center text-muted">
+                {t('modules.shop.select', undefined, '请选择商店')}
+            </p>
+        );
+    }
+
+    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
+
+    if (detail === null) {
+        return (
+            <div className="space-y-3">
+                <Skeleton className="h-10 w-64" />
+                <Skeleton className="h-40 w-full" />
+            </div>
+        );
+    }
+
+    const current = <ShopGroupContent group={group} shops={detail.shops} />;
+    if (!detail.baseline || !detail.baseVersion) return current;
+
+    return (
+        <VersionDiff
+            baseVersion={detail.baseVersion}
+            baseline={<ShopGroupContent group={group} shops={detail.baseline.shops} />}
+            current={current}
+        />
+    );
+}
+
 export function ShopModule() {
     const { t } = useI18n();
     const { route, setEntry } = useRouter();
@@ -180,7 +218,8 @@ export function ShopModule() {
                 subtitle:
                     item.shopCount > 1
                         ? t('modules.shop.shopCount', { count: item.shopCount }, `${item.shopCount} 个分商店`)
-                        : undefined
+                        : undefined,
+                badge: <ChangeBadge changeType={item.changeType as 'added' | 'modified' | undefined} />
             })),
         [filtered, t]
     );
