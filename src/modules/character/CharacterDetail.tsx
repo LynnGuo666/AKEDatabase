@@ -1,19 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, Chip, Separator, Skeleton } from '@heroui/react';
 import { useDataClient, useTables } from '../../data/context';
 import { useGameMaps, type GameMaps } from '../../data/useGameMaps';
 import type { TableRow } from '../../data/TableStore';
 import { useI18n } from '../../i18n/context';
 import { parseLevelList, useSettings } from '../../settings/context';
-import type { CharacterSummary } from './useCharacterData';
 import { RarityLabel } from '../../ui/RarityLabel';
+import type { CharacterSummary } from './useCharacterData';
 
-/** `attrType: 0` 固定表示等级，不作为属性列展示。 */
+/** `attrType: 0` 是等级本身，不作为属性列。 */
 const LEVEL_ATTR_TYPE = 0;
 
 /**
+ * 属性成长表展示的属性及顺序。
+ *
+ * 角色数据里有近 30 项属性，大部分是恒定系数；这里沿用旧站点选定的 9 项
+ * 核心属性与固定顺序，保证与既有页面一致。`precise` 标记倍率类属性 ——
+ * 它们的值在 1 附近，需要更高精度才看得出差异。
+ */
+const GROWTH_ATTRS: { attrType: number; precise?: boolean }[] = [
+    { attrType: 39 }, // 力量
+    { attrType: 40 }, // 敏捷
+    { attrType: 41 }, // 智识
+    { attrType: 42 }, // 意志
+    { attrType: 1 }, // 最大生命值
+    { attrType: 2 }, // 攻击力
+    { attrType: 3 }, // 防御力
+    { attrType: 49, precise: true }, // 法术异常和爆发伤害系数
+    { attrType: 25, precise: true } // 物理异常伤害系数
+];
+
+const HP_ATTR_TYPE = 1;
+
+/**
+ * 生命值按公式重算。
+ *
+ * 表里的 hp 是取整后的值，站点口径是「比游戏内精确一位」，
+ * 因此用线性公式还原：1 级 500，98 级区间内均匀增长到 6000。
+ */
+function computeHp(level: number): number {
+    return Math.round((500 + (5500 / 98) * (level - 1)) * 100) / 100;
+}
+
+/**
  * CharacterTable.attributes：按等级递增的属性快照数组。
- * 每项是一个等级的全部属性，`breakStage` 表示所处的突破阶段。
+ * 同一等级可能有多条（对应不同突破阶段），取 breakStage 最高的那条。
  */
 interface AttributeEntry {
     Attribute?: { attrs?: { attrType: number; attrValue: number }[] };
@@ -23,7 +54,6 @@ interface AttributeEntry {
 interface CharacterRow extends TableRow {
     attributes?: AttributeEntry[];
     department?: string;
-    charBattleTagIds?: string[];
 }
 
 function useCharacterDetail(charId: string | null) {
@@ -74,13 +104,7 @@ export function CharacterDetail({ character }: { character: CharacterSummary | n
         );
     }
 
-    if (error) {
-        return <p className="py-16 text-center text-danger">{error.message}</p>;
-    }
-
-    const levels = settings.levelSettings.enabled
-        ? parseLevelList(settings.levelSettings.characterLevels, row?.attributes?.length ?? 90)
-        : [];
+    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
 
     return (
         <div className="space-y-6">
@@ -93,27 +117,16 @@ export function CharacterDetail({ character }: { character: CharacterSummary | n
                 <div className="min-w-0">
                     <h2 className="truncate text-2xl font-semibold">{character.name}</h2>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                        <Chip size="sm"><RarityLabel rarity={character.rarity} /></Chip>
-                        {character.charType ? (
-                            <Chip size="sm" variant="secondary">
-                                {character.charType}
-                            </Chip>
-                        ) : null}
-                        {character.profession ? (
-                            <Chip size="sm" variant="secondary">
-                                {character.profession}
-                            </Chip>
-                        ) : null}
-                        {character.weaponType ? (
-                            <Chip size="sm" variant="secondary">
-                                {character.weaponType}
-                            </Chip>
-                        ) : null}
-                        {row?.department ? (
-                            <Chip size="sm" variant="secondary">
-                                {row.department}
-                            </Chip>
-                        ) : null}
+                        <Chip size="sm">
+                            <RarityLabel rarity={character.rarity} />
+                        </Chip>
+                        {[character.charType, character.profession, character.weaponType, row?.department]
+                            .filter(Boolean)
+                            .map(label => (
+                                <Chip key={label} size="sm" variant="secondary">
+                                    {label}
+                                </Chip>
+                            ))}
                     </div>
                 </div>
             </header>
@@ -126,64 +139,64 @@ export function CharacterDetail({ character }: { character: CharacterSummary | n
                     <Skeleton className="h-40 w-full" />
                 </div>
             ) : (
-                <AttributeTable attributes={row.attributes} levels={levels} maps={maps} />
+                <AttributeTable
+                    attributes={row.attributes}
+                    levelInput={settings.levelSettings.enabled ? settings.levelSettings.characterLevels : ''}
+                    maps={maps}
+                />
             )}
         </div>
     );
 }
 
-/**
- * 属性成长表。
- *
- * 只展示设置里指定的等级点，且只保留在这些等级间出现过变化的属性列 ——
- * 角色有近 30 项属性，其中大部分是恒定系数，全列出来反而看不到重点。
- */
 function AttributeTable({
     attributes,
-    levels,
+    levelInput,
     maps
 }: {
     attributes: AttributeEntry[] | undefined;
-    levels: number[];
+    levelInput: string;
     maps: GameMaps | null;
 }) {
     const { t } = useI18n();
-    if (!attributes || attributes.length === 0 || levels.length === 0) return null;
 
-    // 等级 N 对应下标 N-1；超出表长的等级点直接跳过
-    const rows = levels
-        .filter(level => level >= 1 && level <= attributes.length)
-        .map(level => ({
-            level,
-            values: new Map(
-                (attributes[level - 1]?.Attribute?.attrs ?? []).map(attr => [attr.attrType, attr.attrValue])
-            )
-        }));
-    if (rows.length === 0) return null;
+    /**
+     * 把 attributes 数组整理成「等级 → 属性值」。
+     * 同一等级出现多次时以突破阶段更高的为准（与旧实现一致）。
+     */
+    const byLevel = useMemo(() => {
+        const result = new Map<number, { breakStage: number; values: Map<number, number> }>();
+        for (const entry of attributes ?? []) {
+            const attrs = entry.Attribute?.attrs ?? [];
+            const level = attrs.find(attr => attr.attrType === LEVEL_ATTR_TYPE)?.attrValue;
+            if (level === undefined) continue;
+            const breakStage = entry.breakStage ?? 0;
+            const existing = result.get(level);
+            if (existing && breakStage < existing.breakStage) continue;
+            result.set(level, {
+                breakStage,
+                values: new Map(attrs.map(attr => [attr.attrType, attr.attrValue]))
+            });
+        }
+        return result;
+    }, [attributes]);
 
-    const changing = new Set<number>();
-    const allTypes = new Set<number>();
-    for (const { values } of rows) {
-        for (const type of values.keys()) allTypes.add(type);
-    }
-    for (const type of allTypes) {
-        if (type === LEVEL_ATTR_TYPE) continue;
-        const seen = new Set(rows.map(({ values }) => values.get(type)));
-        if (seen.size > 1) changing.add(type);
-    }
+    if (byLevel.size === 0 || !levelInput) return null;
 
-    // 所有等级都相同的情况下（例如只选了一个等级点）退回展示全部属性
-    const columns = [...(changing.size > 0 ? changing : allTypes)]
-        .filter(type => type !== LEVEL_ATTR_TYPE)
-        .sort((a, b) => a - b);
-    if (columns.length === 0) return null;
+    const maxLevel = Math.max(...byLevel.keys());
+    const levels = parseLevelList(levelInput, maxLevel).filter(level => byLevel.has(level));
+    if (levels.length === 0) return null;
 
-    const attrName = (type: number) =>
-        maps?.ATTR_MAP?.[String(type)] ?? t('modules.character.attributeFallback', { name: type }, `属性${type}`);
+    const attrName = (attrType: number) =>
+        maps?.ATTR_MAP?.[String(attrType)] ??
+        t('modules.character.attributeFallback', { name: attrType }, `属性${attrType}`);
 
-    /** 数值大多是长小数，保留一位小数即可（与站点“比游戏内精确一位”的口径一致）。 */
-    const formatValue = (value: number | undefined) =>
-        value === undefined ? '-' : Number.isInteger(value) ? String(value) : value.toFixed(1);
+    /** 倍率类保留两位，其余保留一位（站点口径：比游戏内精确一位）。 */
+    const format = (value: number | undefined, precise?: boolean) => {
+        if (value === undefined) return '-';
+        if (Number.isInteger(value)) return String(value);
+        return value.toFixed(precise ? 2 : 1);
+    };
 
     return (
         <Card className="min-w-0">
@@ -199,24 +212,38 @@ function AttributeTable({
                                 <th className="py-2 pr-4 font-medium whitespace-nowrap">
                                     {t('common.level', undefined, '等级')}
                                 </th>
-                                {columns.map(type => (
-                                    <th key={type} className="py-2 pr-4 font-medium whitespace-nowrap">
-                                        {attrName(type)}
+                                {GROWTH_ATTRS.map(attr => (
+                                    <th
+                                        key={attr.attrType}
+                                        className="py-2 pr-4 font-medium whitespace-nowrap"
+                                    >
+                                        {attrName(attr.attrType)}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map(({ level, values }) => (
-                                <tr key={level} className="border-b border-separator last:border-0">
-                                    <td className="py-2 pr-4 tabular-nums">{level}</td>
-                                    {columns.map(type => (
-                                        <td key={type} className="py-2 pr-4 tabular-nums whitespace-nowrap">
-                                            {formatValue(values.get(type))}
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
+                            {levels.map(level => {
+                                const values = byLevel.get(level)!.values;
+                                return (
+                                    <tr key={level} className="border-b border-separator last:border-0">
+                                        <td className="py-2 pr-4 tabular-nums">{level}</td>
+                                        {GROWTH_ATTRS.map(attr => (
+                                            <td
+                                                key={attr.attrType}
+                                                className="py-2 pr-4 tabular-nums whitespace-nowrap"
+                                            >
+                                                {format(
+                                                    attr.attrType === HP_ATTR_TYPE
+                                                        ? computeHp(level)
+                                                        : values.get(attr.attrType),
+                                                    attr.precise
+                                                )}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
