@@ -1,12 +1,15 @@
-import { useState, type ReactNode } from 'react';
-import { Button, Drawer, ScrollShadow, Separator } from '@heroui/react';
-import { useI18n } from '../../i18n/context';
+import type { ReactNode } from 'react';
+import { Separator } from '@heroui/react';
 
 /**
- * 「左侧列表 + 右侧详情」布局。
+ * 「上列表 + 下详情」布局。
  *
- * 角色、武器、敌人等多数模块都是这个结构，抽出来统一处理桌面/移动端差异：
- * 桌面为并排双栏，移动端把列表收进抽屉，由浮动按钮唤出。
+ * 左侧侧栏只放模块导航，模块内容区改为单列上下结构：
+ * 顶部是搜索+筛选+条目列表，下方是选中条目的详情。
+ *
+ * 这样侧栏永远不被详情区遮挡，解决了旧双栏布局下
+ * 「选中条目后点不动侧栏模块菜单」的导航问题。
+ * 移动端同样上下结构，无需抽屉。
  */
 export function ListDetailLayout({
     list,
@@ -17,44 +20,22 @@ export function ListDetailLayout({
     detail: ReactNode;
     listTitle: string;
 }) {
-    const { t } = useI18n();
-    const [isListOpen, setListOpen] = useState(false);
-
     return (
-        <div className="flex h-full min-h-0">
-            {/* 桌面列表栏 */}
-            <div className="hidden w-72 shrink-0 flex-col border-r border-border lg:flex">{list}</div>
-
-            {/* 详情区 */}
-            <ScrollShadow className="min-w-0 flex-1">
-                <div className="p-4 lg:p-6">{detail}</div>
-            </ScrollShadow>
-
-            {/* 移动端唤出按钮 */}
-            <Button
-                className="fixed right-4 bottom-20 z-30 shadow-large lg:hidden"
-                onPress={() => setListOpen(true)}
+        <div className="flex h-full min-h-0 flex-col">
+            {/* 上：列表区（搜索 + 筛选 + 条目），限高可滚动 */}
+            <section
+                aria-label={listTitle}
+                className="shrink-0 overflow-y-auto border-b border-border"
             >
-                {t('common.list', undefined, '列表')}
-            </Button>
+                <div className="max-h-[45vh] overflow-y-auto">{list}</div>
+            </section>
 
-            <Drawer isOpen={isListOpen} onOpenChange={setListOpen}>
-                <Drawer.Backdrop>
-                    <Drawer.Content>
-                        <Drawer.Dialog>
-                            <Drawer.Handle />
-                            <Drawer.Header>
-                                <Drawer.Heading>{listTitle}</Drawer.Heading>
-                            </Drawer.Header>
-                            <Separator />
-                            <Drawer.Body className="p-0">
-                                {/* 选中条目后由列表自身调用 onSelect，这里统一关闭抽屉 */}
-                                <div onClick={() => setListOpen(false)}>{list}</div>
-                            </Drawer.Body>
-                        </Drawer.Dialog>
-                    </Drawer.Content>
-                </Drawer.Backdrop>
-            </Drawer>
+            <Separator />
+
+            {/* 下：详情区，占据剩余空间可滚动 */}
+            <section className="min-h-0 flex-1 overflow-y-auto">
+                <div className="p-4 lg:p-6">{detail}</div>
+            </section>
         </div>
     );
 }

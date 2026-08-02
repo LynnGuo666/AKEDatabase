@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ListBox, ScrollShadow } from '@heroui/react';
+import { ScrollShadow } from '@heroui/react';
 import { useI18n } from '../i18n/context';
 import { UiIcon, type IconComponent } from '../ui/icons';
 import type { ModuleDefinition } from '../modules/types';
@@ -14,8 +14,11 @@ interface ModuleItem {
 /**
  * 模块导航列表。
  *
- * 桌面侧栏与移动端抽屉共用。用 ListBox 而不是一堆 div，可以直接获得键盘
- * 导航、焦点管理与选中语义。
+ * 桌面侧栏与移动端抽屉共用。
+ *
+ * 用原生 button 而非 react-aria ListBox：ListBox 的 selection/action 机制
+ * 在详情页渲染后会出现点击无响应的问题（react-aria-components 1.19），
+ * 改用 button 直接绑定 onClick 确保导航在任何状态下都可靠。
  */
 export function ModuleList({
     modules,
@@ -28,12 +31,6 @@ export function ModuleList({
 }) {
     const { t } = useI18n();
 
-    /**
-     * 把译文预先算进列表项。
-     *
-     * ListBox 的集合按 `items` 引用缓存，如果直接在渲染函数里调 t()，
-     * 语言包异步到达后集合不会重建，界面会一直停在翻译键上。
-     */
     const items = useMemo<ModuleItem[]>(
         () =>
             modules.map(module => ({
@@ -55,29 +52,33 @@ export function ModuleList({
 
     return (
         <ScrollShadow className="flex-1">
-            <ListBox
-                aria-label={t('nav.moduleList', undefined, '模块列表')}
-                className="gap-1 border-none bg-transparent p-2"
-                items={items}
-                selectedKeys={activeId ? [activeId] : []}
-                selectionMode="single"
-                // 用 onAction 而不是 onSelectionChange：选中态完全由路由驱动，
-                // 重复点击同一项时 onSelectionChange 不会再触发，导航会失效。
-                onAction={key => onSelect(String(key))}
-            >
-                {item => (
-                    <ListBox.Item id={item.id} textValue={item.title}>
-                        <item.icon aria-hidden="true" className="size-4 shrink-0" />
-                        <span className="truncate">{item.title}</span>
-                        {item.hidden ? (
-                            <UiIcon.locked
-                                aria-label={t('settings.showHidden', undefined, '隐藏模块')}
-                                className="ml-auto size-3.5 shrink-0 text-muted"
-                            />
-                        ) : null}
-                    </ListBox.Item>
-                )}
-            </ListBox>
+            <nav aria-label={t('nav.moduleList', undefined, '模块列表')} className="flex flex-col gap-1 p-2">
+                {items.map(item => {
+                    const isActive = item.id === activeId;
+                    const Icon = item.icon;
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            aria-current={isActive ? 'page' : undefined}
+                            aria-pressed={isActive}
+                            onClick={() => onSelect(item.id)}
+                            className={`flex items-center gap-2.5 rounded-medium px-3 py-2 text-left text-sm transition-colors hover:bg-surface-hover ${
+                                isActive ? 'bg-surface-active font-medium' : 'text-foreground'
+                            }`}
+                        >
+                            <Icon aria-hidden="true" className="size-4 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                            {item.hidden ? (
+                                <UiIcon.locked
+                                    aria-label={t('settings.showHidden', undefined, '隐藏模块')}
+                                    className="size-3.5 shrink-0 text-muted"
+                                />
+                            ) : null}
+                        </button>
+                    );
+                })}
+            </nav>
         </ScrollShadow>
     );
 }

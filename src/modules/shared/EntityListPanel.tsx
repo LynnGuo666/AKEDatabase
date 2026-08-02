@@ -179,7 +179,18 @@ export function EntityListPanel({
     const client = useDataClient();
 
     const renderItem = (item: EntityListItem) => (
-        <ListBox.Item id={item.id} textValue={item.name}>
+        <ListBox.Item
+            id={item.id}
+            textValue={item.name}
+            // item 级 onAction：每次点击/回车都触发，不受选中态影响，
+            // 重复点击当前条目或从详情切换条目都能正常导航
+            onAction={() => onSelect(item.id)}
+            // onClick 兜底：某些情况下 onAction 可能不触发（如 react-aria
+            // selection 状态异常），用 onClick 确保导航可靠
+            onClick={() => {
+                if (item.id !== activeId) onSelect(item.id);
+            }}
+        >
             {/* 没有图标的模块（如奖章分类）不占位，否则 Fallback 的首字会与名称重复 */}
             {item.icon ? (
                 <Avatar size="sm">
@@ -212,9 +223,7 @@ export function EntityListPanel({
             items={items}
             selectedKeys={activeId ? [activeId] : []}
             selectionMode="single"
-            // 选中态由路由驱动，导航必须走 onAction：
-            // 重复点击同一项时 onSelectionChange 不会再触发
-            onAction={key => onSelect(String(key))}
+            disallowEmptySelection
         >
             {renderItem}
         </ListBox>
