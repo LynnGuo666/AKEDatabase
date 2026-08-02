@@ -189,6 +189,15 @@ export class DataSource {
     private readonly localBaseUrl: string;
     private readonly manifestPath: string;
 
+    /**
+     * 图片地址解析结果缓存。
+     *
+     * 列表渲染会对同一批图标反复调用 resolveImageUrl，而每次都要 new URL()
+     * 解析两次（classify + resolveUrl）。图标路径是有限集合，缓存后滚动
+     * 长列表时省掉大量重复解析。数据源变更会重建整个应用，无需失效逻辑。
+     */
+    private readonly imageUrlCache = new Map<string, string>();
+
     constructor(bootstrap: BootstrapVersion) {
         this.bootstrap = bootstrap;
         this.debugLocalMode = bootstrap.debugmode === true;
@@ -287,10 +296,19 @@ export class DataSource {
     resolveImageUrl(value: string | null | undefined): string {
         const raw = String(value ?? '').trim();
         if (!raw) return raw;
+
+        const cached = this.imageUrlCache.get(raw);
+        if (cached !== undefined) return cached;
+
         const result = classify(raw);
-        return result.type === 'shared' && result.url.pathname.startsWith('/public/images/')
-            ? this.resolveUrl(raw)
-            : raw;
+        const resolved =
+            result.type === 'shared' && result.url.pathname.startsWith('/public/images/')
+                ? this.resolveUrl(raw)
+                : raw;
+
+        // 数据源就绪前解析出的地址不带版本参数，不能缓存
+        if (this.state) this.imageUrlCache.set(raw, resolved);
+        return resolved;
     }
 
     /** 缓存命名空间：table 跟随 Hotfix，shared 跟随 sharedRevision，站点资源跟随 appversion。 */

@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { ListBox, ScrollShadow } from '@heroui/react';
 import { useI18n } from '../i18n/context';
+import { UiIcon, type IconComponent } from '../ui/icons';
 import type { ModuleDefinition } from '../modules/types';
 
 interface ModuleItem {
     id: string;
-    icon: string;
+    icon: IconComponent;
     title: string;
     hidden: boolean;
 }
@@ -66,13 +67,14 @@ export function ModuleList({
             >
                 {item => (
                     <ListBox.Item id={item.id} textValue={item.title}>
-                        <span aria-hidden="true" className="text-base">
-                            {item.icon}
-                        </span>
-                        <span className="truncate">
-                            {item.title}
-                            {item.hidden ? <span aria-hidden="true"> 🔒</span> : null}
-                        </span>
+                        <item.icon aria-hidden="true" className="size-4 shrink-0" />
+                        <span className="truncate">{item.title}</span>
+                        {item.hidden ? (
+                            <UiIcon.locked
+                                aria-label={t('settings.showHidden', undefined, '隐藏模块')}
+                                className="ml-auto size-3.5 shrink-0 text-muted"
+                            />
+                        ) : null}
                     </ListBox.Item>
                 )}
             </ListBox>

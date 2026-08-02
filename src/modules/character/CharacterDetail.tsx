@@ -6,6 +6,7 @@ import type { TableRow } from '../../data/TableStore';
 import { useI18n } from '../../i18n/context';
 import { parseLevelList, useSettings } from '../../settings/context';
 import type { CharacterSummary } from './useCharacterData';
+import { RarityLabel } from '../../ui/RarityLabel';
 
 /** `attrType: 0` 固定表示等级，不作为属性列展示。 */
 const LEVEL_ATTR_TYPE = 0;
@@ -92,7 +93,7 @@ export function CharacterDetail({ character }: { character: CharacterSummary | n
                 <div className="min-w-0">
                     <h2 className="truncate text-2xl font-semibold">{character.name}</h2>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                        <Chip size="sm">{character.rarity}★</Chip>
+                        <Chip size="sm"><RarityLabel rarity={character.rarity} /></Chip>
                         {character.charType ? (
                             <Chip size="sm" variant="secondary">
                                 {character.charType}

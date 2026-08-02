@@ -1,13 +1,15 @@
+import { lazy } from 'react';
+import { ModuleIcon } from '../ui/icons';
 import type { ModuleRegistry } from './types';
-import { CharacterModule } from './character/CharacterModule';
-import { EnemyModule } from './enemy/EnemyModule';
-import { WeaponModule } from './weapon/WeaponModule';
 
 /**
  * 模块注册表。
  *
  * 对应旧的 `plugin/manifest.json`，但改为直接引用 React 组件。
  * `priority` 沿用原清单的取值，保证侧栏顺序不变。
+ *
+ * 所有模块都用 lazy() 按需加载 —— 用户一次只会打开一个模块，
+ * 把全部模块打进首屏会拖慢启动（这也是旧实现动态拉取模块 HTML 的初衷）。
  * 迁移进行中：这里只列出已经完成 React 化的模块。
  */
 export const MODULES: ModuleRegistry = [
@@ -16,23 +18,33 @@ export const MODULES: ModuleRegistry = [
         titleKey: 'modules.character.title',
         descriptionKey: 'modules.character.description',
         priority: 7,
-        icon: '👤',
-        component: CharacterModule
+        icon: ModuleIcon.v3_character,
+        component: lazy(() =>
+            import('./character/CharacterModule').then(m => ({ default: m.CharacterModule }))
+        )
     },
     {
         id: 'v3_weapon',
         titleKey: 'modules.weapon.title',
         descriptionKey: 'modules.weapon.description',
         priority: 8,
-        icon: '🔫',
-        component: WeaponModule
+        icon: ModuleIcon.v3_weapon,
+        component: lazy(() => import('./weapon/WeaponModule').then(m => ({ default: m.WeaponModule })))
     },
     {
         id: 'v3_enemy',
         titleKey: 'modules.enemy.title',
         descriptionKey: 'modules.enemy.description',
         priority: 9,
-        icon: '👾',
-        component: EnemyModule
+        icon: ModuleIcon.v3_enemy,
+        component: lazy(() => import('./enemy/EnemyModule').then(m => ({ default: m.EnemyModule })))
+    },
+    {
+        id: 'v3_item',
+        titleKey: 'modules.item.title',
+        descriptionKey: 'modules.item.description',
+        priority: 20,
+        icon: ModuleIcon.v3_item,
+        component: lazy(() => import('./item/ItemModule').then(m => ({ default: m.ItemModule })))
     }
 ];

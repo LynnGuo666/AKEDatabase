@@ -3,6 +3,7 @@ import { Spinner } from '@heroui/react';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
 import { EntityListPanel } from '../shared/EntityListPanel';
+import { RarityLabel, rarityText } from '../../ui/RarityLabel';
 import { ListDetailLayout } from '../shared/ListDetailLayout';
 import { filterItems, useFacetOptions, useListFilters, type FacetDefinition } from '../shared/useListFilters';
 import { CharacterDetail } from './CharacterDetail';
@@ -22,9 +23,10 @@ export function CharacterModule() {
                 key: 'rarity',
                 label: t('common.rarity', undefined, '稀有度'),
                 valueOf: item => String(item.rarity || ''),
-                displayOf: item => `${item.rarity}★`,
+                displayOf: item => rarityText(item.rarity),
+                renderOf: item => <RarityLabel rarity={item.rarity} />,
                 // 稀有度按数值从高到低，其余维度保持数据顺序
-                sort: (a, b) => Number(b[0]) - Number(a[0])
+                sort: (a, b) => Number(b.values[0]) - Number(a.values[0])
             },
             {
                 key: 'charType',
@@ -63,7 +65,7 @@ export function CharacterModule() {
                 name: item.name,
                 icon: item.icon,
                 subtitle: [item.charType, item.profession].filter(Boolean).join(' · '),
-                badge: item.rarity ? `${item.rarity}★` : undefined
+                badge: item.rarity ? <RarityLabel rarity={item.rarity} /> : undefined
             })),
         [filtered]
     );

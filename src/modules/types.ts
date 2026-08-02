@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { IconComponent } from '../ui/icons';
 
 /**
  * 模块定义。
@@ -13,7 +14,8 @@ export interface ModuleDefinition {
     descriptionKey: string;
     /** 侧栏排序，数值小的在前。 */
     priority: number;
-    icon: string;
+    /** 图标组件（来自 @gravity-ui/icons），不再使用 emoji。 */
+    icon: IconComponent;
     /** 隐藏模块只在开启“显示隐藏模块”后可见。 */
     hidden?: boolean;
     /** 停用模块一律不可访问，深链接进入时显示 404。 */

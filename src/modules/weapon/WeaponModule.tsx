@@ -5,6 +5,7 @@ import { text } from '../../data/TableStore';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
 import { EntityListPanel } from '../shared/EntityListPanel';
+import { RarityLabel, rarityText } from '../../ui/RarityLabel';
 import { ListDetailLayout } from '../shared/ListDetailLayout';
 import { filterItems, useFacetOptions, useListFilters, type FacetDefinition } from '../shared/useListFilters';
 import { useWeaponDetail, useWeaponList, type WeaponSummary } from './useWeaponData';
@@ -39,7 +40,7 @@ function WeaponDetail({ weapon }: { weapon: WeaponSummary | null }) {
                 <div className="min-w-0">
                     <h2 className="truncate text-2xl font-semibold">{weapon.name}</h2>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                        <Chip size="sm">{weapon.rarity}★</Chip>
+                        <Chip size="sm"><RarityLabel rarity={weapon.rarity} /></Chip>
                         {weapon.weaponType ? (
                             <Chip size="sm" variant="secondary">
                                 {weapon.weaponType}
@@ -81,8 +82,9 @@ export function WeaponModule() {
                 key: 'rarity',
                 label: t('common.rarity', undefined, '稀有度'),
                 valueOf: item => String(item.rarity || ''),
-                displayOf: item => `${item.rarity}★`,
-                sort: (a, b) => Number(b[0]) - Number(a[0])
+                displayOf: item => rarityText(item.rarity),
+                renderOf: item => <RarityLabel rarity={item.rarity} />,
+                sort: (a, b) => Number(b.values[0]) - Number(a.values[0])
             },
             {
                 key: 'weaponType',
@@ -108,7 +110,7 @@ export function WeaponModule() {
                 name: item.name,
                 icon: item.icon,
                 subtitle: item.weaponType,
-                badge: item.rarity ? `${item.rarity}★` : undefined
+                badge: item.rarity ? <RarityLabel rarity={item.rarity} /> : undefined
             })),
         [filtered]
     );

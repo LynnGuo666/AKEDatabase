@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 
 /**
  * 列表模块共用的筛选状态。
@@ -19,16 +20,27 @@ export interface FacetDefinition<T> {
     label: string;
     /** 从条目取该维度的值；返回空串表示该条目在此维度无取值。 */
     valueOf: (item: T) => string;
-    /** 值对应的显示文本，缺省时直接显示值本身。 */
+    /** 值对应的显示文本，缺省时直接显示值本身。同名的不同值会被合并。 */
     displayOf?: (item: T) => string;
+    /** 选项的自定义渲染（例如用图标表示稀有度）；缺省时直接渲染 label。 */
+    renderOf?: (item: T) => ReactNode;
     /** 选项排序，默认保持数据中首次出现的顺序。 */
-    sort?: (a: [string, string], b: [string, string]) => number;
+    sort?: (a: FacetOption, b: FacetOption) => number;
+}
+
+export interface FacetOption {
+    /** 选中此项时匹配的所有原始值 —— 多个 ID 可能对应同一个显示名。 */
+    values: string[];
+    /** 纯文本标签，用于无障碍名称、下拉摘要与排序。 */
+    label: string;
+    /** 可选的富内容，用于按钮组内展示图标。 */
+    content?: ReactNode;
 }
 
 export interface FacetOptions {
     key: string;
     label: string;
-    options: [string, string][];
+    options: FacetOption[];
 }
 
 export function useListFilters(initialFacetKeys: readonly string[]) {
@@ -48,7 +60,7 @@ export function useListFilters(initialFacetKeys: readonly string[]) {
             facets: Object.fromEntries(initialFacetKeys.map(key => [key, new Set<string>()]))
         });
 
-    /** 已选中的筛选条件数量，用于在移动端按钮上提示。 */
+    /** 已选中的筛选条件数量，用于在按钮上提示。 */
     const activeCount = useMemo(
         () => Object.values(filters.facets).reduce((sum, values) => sum + values.size, 0),
         [filters.facets]
@@ -57,19 +69,34 @@ export function useListFilters(initialFacetKeys: readonly string[]) {
     return { filters, setSearch, setFacet, reset, activeCount };
 }
 
-/** 从数据中汇总各维度的可选值。 */
+/**
+ * 从数据中汇总各维度的可选值。
+ *
+ * 按显示名合并：游戏数据里常有多个不同 ID 映射到同一个名称
+ * （例如物品类型 1/2/79 都叫「货币」），分开列会让筛选出现重复按钮。
+ */
 export function useFacetOptions<T>(items: readonly T[] | null, facets: readonly FacetDefinition<T>[]): FacetOptions[] {
     return useMemo(
         () =>
             facets.map(facet => {
-                const collected = new Map<string, string>();
+                const byLabel = new Map<string, FacetOption>();
                 for (const item of items ?? []) {
                     const value = facet.valueOf(item);
                     if (!value) continue;
-                    if (!collected.has(value)) collected.set(value, facet.displayOf?.(item) ?? value);
+                    const label = facet.displayOf?.(item) ?? value;
+                    const existing = byLabel.get(label);
+                    if (existing) {
+                        if (!existing.values.includes(value)) existing.values.push(value);
+                    } else {
+                        byLabel.set(label, { label, values: [value], content: facet.renderOf?.(item) });
+                    }
                 }
-                const options = [...collected.entries()];
-                return { key: facet.key, label: facet.label, options: facet.sort ? options.sort(facet.sort) : options };
+                const options = [...byLabel.values()];
+                return {
+                    key: facet.key,
+                    label: facet.label,
+                    options: facet.sort ? options.sort(facet.sort) : options
+                };
             }),
         [items, facets]
     );

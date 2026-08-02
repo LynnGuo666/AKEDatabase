@@ -74,6 +74,22 @@ export default defineConfig({
     },
     build: {
         outDir: 'dist',
-        sourcemap: true
+        sourcemap: true,
+        rolldownOptions: {
+            output: {
+                /**
+                 * 把长期不变的框架代码单独分包，使其在业务代码更新后仍能命中
+                 * 浏览器缓存。react-aria / heroui 是最大的两块，且升级频率远
+                 * 低于站点自身代码。
+                 */
+                advancedChunks: {
+                    groups: [
+                        { name: 'react', test: /node_modules[/\\](react|react-dom|scheduler)[/\\]/ },
+                        { name: 'react-aria', test: /node_modules[/\\](react-aria|react-stately|@react-aria|@react-stately|@react-types|@internationalized)[/\\]/ },
+                        { name: 'heroui', test: /node_modules[/\\]@heroui[/\\]/ }
+                    ]
+                }
+            }
+        }
     }
 });

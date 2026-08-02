@@ -31,6 +31,7 @@
     "vite": "^8.2.0"
   },
   "dependencies": {
+    "@gravity-ui/icons": "^2.21.0",
     "@heroui/react": "^3.2.3",
     "@heroui/styles": "^3.2.3",
     "react": "^19.2.8",

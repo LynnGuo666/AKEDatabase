@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Button, Drawer, Separator } from '@heroui/react';
+import { Suspense, useMemo, useState } from 'react';
+import { Button, Drawer, Separator, Spinner } from '@heroui/react';
 import { DataProvider } from './data/DataProvider';
 import { useDataContext } from './data/context';
 import type { BootstrapVersion } from './data/types';
@@ -18,6 +18,7 @@ import { NotFoundPage } from './shell/NotFoundPage';
 import { SettingsModal } from './shell/SettingsModal';
 import { TipModal } from './shell/TipModal';
 import { ThemeProvider } from './theme/ThemeProvider';
+import { UiIcon } from './ui/icons';
 
 function Shell() {
     const { t } = useI18n();
@@ -62,7 +63,18 @@ function Shell() {
             return <NotFoundPage isHidden={Boolean(activeModule?.hidden)} onGoHome={goHome} />;
         }
         const ModuleComponent = activeModule.component;
-        return <ModuleComponent />;
+        // 模块是 lazy() 加载的，需要 Suspense 边界承接首次加载
+        return (
+            <Suspense
+                fallback={
+                    <div className="flex h-full items-center justify-center">
+                        <Spinner />
+                    </div>
+                }
+            >
+                <ModuleComponent />
+            </Suspense>
+        );
     };
 
     const sidebarFooter = (
@@ -73,11 +85,11 @@ function Shell() {
                 variant="ghost"
                 onPress={() => setSettingsOpen(true)}
             >
-                ⚙️
+                <UiIcon.settings className="size-4" />
             </Button>
             {settings.showExportButton ? (
                 <Button aria-label={t('nav.export', undefined, '导出长图')} size="sm" variant="ghost">
-                    📸
+                    <UiIcon.export className="size-4" />
                 </Button>
             ) : null}
         </div>
@@ -114,21 +126,17 @@ function Shell() {
                     variant="ghost"
                     onPress={() => setMenuOpen(true)}
                 >
-                    ☰
+                    <UiIcon.menu className="size-5" />
                 </Button>
-                <Button
-                    aria-label={t('nav.home', undefined, '返回起始页')}
-                    variant="ghost"
-                    onPress={goHome}
-                >
-                    🏠
+                <Button aria-label={t('nav.home', undefined, '返回起始页')} variant="ghost" onPress={goHome}>
+                    <UiIcon.home className="size-5" />
                 </Button>
                 <Button
                     aria-label={t('settings.title', undefined, '全局设置')}
                     variant="ghost"
                     onPress={() => setSettingsOpen(true)}
                 >
-                    ⚙️
+                    <UiIcon.settings className="size-5" />
                 </Button>
             </nav>
 
