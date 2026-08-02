@@ -48,6 +48,14 @@ export const MODULES: ModuleRegistry = [
         component: lazy(() => import('./equip/EquipModule').then(m => ({ default: m.EquipModule })))
     },
     {
+        id: 'v3_activity',
+        titleKey: 'modules.activity.title',
+        descriptionKey: 'modules.activity.description',
+        priority: 11,
+        icon: ModuleIcon.v3_activity,
+        component: lazy(() => import('./activity/ActivityModule').then(m => ({ default: m.ActivityModule })))
+    },
+    {
         id: 'v3_item',
         titleKey: 'modules.item.title',
         descriptionKey: 'modules.item.description',

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Card } from '@heroui/react';
 import { useI18n } from '../i18n/context';
 import { useDataContext } from '../data/context';
+import { parseGameTime } from '../lib/time';
 
 /** 把毫秒差格式化为“x天x小时x分x秒”，用现有 i18n 的时间键。 */
 function useCountdown(target: string | undefined): string | null {
@@ -15,10 +16,8 @@ function useCountdown(target: string | undefined): string | null {
     }, [target]);
 
     if (!target) return null;
-    // version.json 里的时间是 `YYYY-MM-DD HH:mm:ss`（本地时区），Safari 不接受
-    // 空格分隔，需换成 ISO 的 T 分隔
-    const targetTime = new Date(target.replace(' ', 'T')).getTime();
-    if (!Number.isFinite(targetTime)) return null;
+    const targetTime = parseGameTime(target);
+    if (!targetTime) return null;
 
     const diff = targetTime - now;
     if (diff <= 0) return t('common.time.lessThanSecond', undefined, '不足 1 秒');
