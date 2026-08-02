@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { STORAGE_KEYS, storage } from '../lib/storage';
+import { stripEmoji } from '../lib/text';
 import { I18nContext, type I18nContextValue } from './context';
 import {
     DEFAULT_LANGUAGE,
@@ -81,8 +82,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const t = useCallback(
         (key: string, params?: TranslationParams, fallback?: string): string => {
             const value = readPath(messages, key);
-            if (value === undefined) return format(fallback ?? key, params);
-            return format(value, params);
+            // 剥离历史文案里的装饰性 emoji —— 站点视觉统一由矢量图标承担
+            if (value === undefined) return stripEmoji(format(fallback ?? key, params));
+            return stripEmoji(format(value, params));
         },
         [messages]
     );
