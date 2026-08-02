@@ -188,6 +188,7 @@ export function CcModule() {
                 />
             }
             listTitle={t('modules.cc.select', undefined, '请选择赛季')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

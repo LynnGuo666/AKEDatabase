@@ -310,6 +310,7 @@ export function ActivityModule() {
                 />
             }
             listTitle={t('modules.activity.select', undefined, '请选择活动')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

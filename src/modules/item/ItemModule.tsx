@@ -310,6 +310,7 @@ export function ItemModule() {
                 />
             }
             listTitle={t('modules.item.select', undefined, '请选择物品')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

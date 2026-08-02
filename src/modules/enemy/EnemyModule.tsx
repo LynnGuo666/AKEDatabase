@@ -464,6 +464,7 @@ export function EnemyModule() {
                 />
             }
             listTitle={t('modules.enemy.select', undefined, '请选择敌人')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

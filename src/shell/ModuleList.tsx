@@ -63,7 +63,7 @@ export function ModuleList({
                             aria-current={isActive ? 'page' : undefined}
                             aria-pressed={isActive}
                             onClick={() => onSelect(item.id)}
-                            className={`flex items-center gap-2.5 rounded-medium px-3 py-2 text-left text-sm transition-colors hover:bg-surface-hover ${
+                            className={`flex min-h-[44px] items-center gap-2.5 rounded-medium px-3 py-2 text-left text-sm transition-colors hover:bg-surface-hover ${
                                 isActive ? 'bg-surface-active font-medium' : 'text-foreground'
                             }`}
                         >

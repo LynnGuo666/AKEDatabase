@@ -357,6 +357,7 @@ export function WeaponModule() {
                 />
             }
             listTitle={t('modules.weapon.select', undefined, '请选择武器')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

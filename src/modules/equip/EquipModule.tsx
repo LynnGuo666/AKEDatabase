@@ -262,6 +262,7 @@ export function EquipModule() {
                 />
             }
             listTitle={t('modules.equip.select', undefined, '选择装备套组')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

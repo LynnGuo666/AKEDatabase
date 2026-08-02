@@ -224,6 +224,7 @@ export function DungeonModule() {
                 />
             }
             listTitle={t('modules.dungeon.select', undefined, '请选择副本')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

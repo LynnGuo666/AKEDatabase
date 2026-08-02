@@ -257,6 +257,7 @@ export function ShopModule() {
                 />
             }
             listTitle={t('modules.shop.select', undefined, '请选择商店')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

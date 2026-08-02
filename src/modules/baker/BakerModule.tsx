@@ -182,6 +182,7 @@ export function BakerModule() {
                 />
             }
             listTitle={t('modules.baker.select', undefined, '请选择联系人')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

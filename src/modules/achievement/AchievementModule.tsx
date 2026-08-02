@@ -286,6 +286,7 @@ export function AchievementModule() {
                 />
             }
             listTitle={t('modules.achievement.select', undefined, '请选择分类')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

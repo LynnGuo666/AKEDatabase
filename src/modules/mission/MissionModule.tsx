@@ -167,6 +167,7 @@ export function MissionModule() {
                 />
             }
             listTitle={t('modules.mission.select', undefined, '请选择任务')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }

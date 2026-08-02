@@ -117,6 +117,7 @@ export function SeasonTowerModule() {
                 />
             }
             listTitle={t('modules.season_tower.select', undefined, '请选择赛季')}
+            hasSelection={Boolean(route.id)}
         />
     );
 }
