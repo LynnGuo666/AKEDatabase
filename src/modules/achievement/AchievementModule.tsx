@@ -1,15 +1,21 @@
 import { useMemo } from 'react';
 import { Card, Chip, Separator, Skeleton, Spinner } from '@heroui/react';
+import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
+import { useSettings } from '../../settings/context';
+import { RichText } from '../../lib/richtext';
 import { EntityListPanel } from '../shared/EntityListPanel';
 import { ListDetailLayout } from '../shared/ListDetailLayout';
 import { filterItems, useListFilters } from '../shared/useListFilters';
+import { ChangeBadge, VersionDiff } from '../shared/versionDiff';
 import {
     useAchievementCategoryDetail,
     useAchievementCategoryList,
+    type AchievementCategoryDetail,
     type AchievementCategorySummary,
-    type AchievementEntry
+    type AchievementEntry,
+    type AchievementLevel
 } from './useAchievementData';
 
 /** 奖章分类只有 8 个，不需要额外的筛选维度。 */
@@ -20,7 +26,10 @@ function AchievementBadges({ achievement }: { achievement: AchievementEntry }) {
     const badges = [
         achievement.canBeUpgraded ? t('modules.achievement.badges.upgradable', undefined, '可升级') : null,
         achievement.canBePlated ? t('modules.achievement.badges.platable', undefined, '可镀层') : null,
-        achievement.applyRareEffect ? t('modules.achievement.badges.rareEffect', undefined, '止境认证') : null
+        achievement.applyRareEffect ? t('modules.achievement.badges.rareEffect', undefined, '止境认证') : null,
+        achievement.noObtainCanView
+            ? null
+            : t('modules.achievement.badges.hidden', undefined, '隐藏')
     ].filter((badge): badge is string => Boolean(badge));
 
     if (badges.length === 0) return null;
@@ -28,7 +37,12 @@ function AchievementBadges({ achievement }: { achievement: AchievementEntry }) {
     return (
         <div className="flex flex-wrap gap-1.5 pt-1">
             {badges.map(badge => (
-                <Chip key={badge} size="sm" variant="secondary">
+                <Chip
+                    key={badge}
+                    size="sm"
+                    variant="secondary"
+                    className={badge === '隐藏' ? 'border border-warning/40 text-warning' : undefined}
+                >
                     {badge}
                 </Chip>
             ))}
@@ -36,19 +50,72 @@ function AchievementBadges({ achievement }: { achievement: AchievementEntry }) {
     );
 }
 
-function CategoryDetail({ category }: { category: AchievementCategorySummary | null }) {
+function LevelIcon({ level }: { level: AchievementLevel }) {
+    const client = useDataClient();
+    if (!level.icon) return null;
+    return (
+        <img
+            alt=""
+            className="size-10 shrink-0 rounded-medium object-contain"
+            decoding="async"
+            loading="lazy"
+            src={client.dataSource.resolveImageUrl(level.icon)}
+            onError={event => {
+                event.currentTarget.style.display = 'none';
+            }}
+        />
+    );
+}
+
+function AchievementLevels({ achievement }: { achievement: AchievementEntry }) {
     const { t } = useI18n();
-    const { detail, error } = useAchievementCategoryDetail(category?.categoryId ?? null);
+    if (achievement.levels.length === 0) return null;
+    const multiLevel = achievement.levels.length > 1;
 
-    if (!category) {
-        return (
-            <p className="py-16 text-center text-muted">
-                {t('modules.achievement.select', undefined, '请选择分类')}
-            </p>
-        );
-    }
+    return (
+        <Card.Content className="space-y-2 text-sm text-muted">
+            {achievement.levels.map(level => (
+                <div key={level.level} className="flex gap-2.5">
+                    <LevelIcon level={level} />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                        {multiLevel ? (
+                            <p className="font-medium text-foreground">
+                                {t('modules.achievement.level', { level: level.level }, `Lv.${level.level}`)}
+                            </p>
+                        ) : null}
+                        {level.description ? (
+                            <p className="whitespace-pre-wrap">
+                                <RichText text={level.description} />
+                            </p>
+                        ) : null}
+                        {level.conditions.length > 0 ? (
+                            <ul className="space-y-0.5">
+                                {level.conditions.map((cond, index) => (
+                                    <li key={index} className="flex items-baseline gap-1">
+                                        <span className="text-muted">•</span>
+                                        <span className="whitespace-pre-wrap">
+                                            <RichText text={cond} />
+                                        </span>
+                                        {level.progressToCompare[index] ? (
+                                            <span className="shrink-0 text-xs text-muted">
+                                                ({level.progressToCompare[index]})
+                                            </span>
+                                        ) : null}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
+                    </div>
+                </div>
+            ))}
+        </Card.Content>
+    );
+}
 
-    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
+function CategoryDetailView({ category, detail }: { category: AchievementCategorySummary; detail: AchievementCategoryDetail }) {
+    const { t } = useI18n();
+    const { settings } = useSettings();
+    const showHidden = settings.showHidden;
 
     return (
         <div className="space-y-6">
@@ -78,64 +145,96 @@ function CategoryDetail({ category }: { category: AchievementCategorySummary | n
                             )}
                         </Chip>
                     ) : null}
+                    {category.hidden ? (
+                        <Chip size="sm" className="border border-warning/40 text-warning">
+                            {t('modules.achievement.badges.hidden', undefined, '隐藏')}
+                        </Chip>
+                    ) : null}
                 </div>
             </header>
 
             <Separator />
 
-            {detail === null ? (
-                <div className="space-y-3">
-                    <Skeleton className="h-6 w-40" />
-                    <Skeleton className="h-40 w-full" />
-                </div>
-            ) : (
-                detail.groups.map(group => (
-                    <section key={group.groupId} className="space-y-3">
-                        <h3 className="text-lg font-semibold">{group.name}</h3>
-                        <div className="grid gap-3 md:grid-cols-2">
-                            {group.achievements.map(achievement => (
+            {detail.groups.map(group => (
+                <section key={group.groupId} className="space-y-3">
+                    <h3 className="text-lg font-semibold">{group.name}</h3>
+                    <div className="grid gap-3 md:grid-cols-2">
+                        {group.achievements
+                            .filter(achievement => showHidden || achievement.noObtainCanView)
+                            .map(achievement => (
                                 <Card key={achievement.achieveId} className="min-w-0">
                                     <Card.Header>
-                                        <Card.Title className="text-base">{achievement.name}</Card.Title>
+                                        <Card.Title className="flex items-center gap-2 text-base">
+                                            {achievement.isAdded ? (
+                                                <ChangeBadge changeType="added" />
+                                            ) : null}
+                                            {achievement.name}
+                                        </Card.Title>
                                         {achievement.description ? (
                                             <Card.Description>{achievement.description}</Card.Description>
                                         ) : null}
                                         <AchievementBadges achievement={achievement} />
                                     </Card.Header>
-                                    {achievement.levels.length > 0 ? (
-                                        <Card.Content className="space-y-1 text-sm text-muted">
-                                            {achievement.levels.map(level => (
-                                                <p key={level.level}>
-                                                    {/* 只有一级时不显示等级前缀，避免冗余 */}
-                                                    {achievement.levels.length > 1 ? (
-                                                        <span className="mr-1 font-medium text-foreground">
-                                                            {level.level}
-                                                        </span>
-                                                    ) : null}
-                                                    {level.description}
-                                                </p>
-                                            ))}
-                                        </Card.Content>
-                                    ) : null}
+                                    <AchievementLevels achievement={achievement} />
                                 </Card>
                             ))}
-                        </div>
-                    </section>
-                ))
-            )}
+                    </div>
+                </section>
+            ))}
         </div>
+    );
+}
+
+function CategoryDetail({ category }: { category: AchievementCategorySummary | null }) {
+    const { t } = useI18n();
+    const { detail, error } = useAchievementCategoryDetail(category?.categoryId ?? null);
+
+    if (!category) {
+        return (
+            <p className="py-16 text-center text-muted">
+                {t('modules.achievement.select', undefined, '请选择分类')}
+            </p>
+        );
+    }
+
+    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
+
+    if (detail === null) {
+        return (
+            <div className="space-y-3">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-40 w-full" />
+            </div>
+        );
+    }
+
+    const current = <CategoryDetailView category={category} detail={detail} />;
+    if (!detail.baseline || !detail.baseVersion) return current;
+
+    return (
+        <VersionDiff
+            baseVersion={detail.baseVersion}
+            baseline={<CategoryDetailView category={category} detail={detail.baseline} />}
+            current={current}
+        />
     );
 }
 
 export function AchievementModule() {
     const { t } = useI18n();
     const { route, setEntry } = useRouter();
+    const { settings } = useSettings();
     const { categories, error } = useAchievementCategoryList();
     const { filters, setSearch, setFacet } = useListFilters(FACET_KEYS);
 
+    const visibleCategories = useMemo(
+        () => (categories ?? []).filter(c => settings.showHidden || !c.hidden),
+        [categories, settings.showHidden]
+    );
+
     const filtered = useMemo(
-        () => filterItems(categories ?? [], filters, [], item => [item.name, item.categoryId]),
-        [categories, filters]
+        () => filterItems(visibleCategories, filters, [], item => [item.name, item.categoryId]),
+        [visibleCategories, filters]
     );
 
     const listItems = useMemo(
@@ -148,14 +247,15 @@ export function AchievementModule() {
                     'modules.achievement.overview.achievementCount',
                     { count: item.achievementCount },
                     `${item.achievementCount} 枚`
-                )
+                ),
+                badge: <ChangeBadge changeType={item.changeType as 'added' | 'modified' | undefined} />
             })),
         [filtered, t]
     );
 
     const active = useMemo(
-        () => (categories ?? []).find(item => item.categoryId === route.id) ?? null,
-        [categories, route.id]
+        () => visibleCategories.find(item => item.categoryId === route.id) ?? null,
+        [visibleCategories, route.id]
     );
 
     if (error) return <p className="p-6 text-center text-danger">{error.message}</p>;
