@@ -88,5 +88,21 @@ export const MODULES: ModuleRegistry = [
         component: lazy(() =>
             import('./achievement/AchievementModule').then(m => ({ default: m.AchievementModule }))
         )
+    },
+    {
+        id: 'research',
+        titleKey: 'modules.research.title',
+        descriptionKey: 'modules.research.description',
+        priority: 25,
+        icon: ModuleIcon.research,
+        component: lazy(() => import('./research/ResearchModule').then(m => ({ default: m.ResearchModule })))
+    },
+    {
+        id: 'about',
+        titleKey: 'modules.about.title',
+        descriptionKey: 'modules.about.description',
+        priority: 100,
+        icon: ModuleIcon.about,
+        component: lazy(() => import('./about/AboutModule').then(m => ({ default: m.AboutModule })))
     }
 ];
