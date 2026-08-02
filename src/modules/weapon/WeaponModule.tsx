@@ -1,72 +1,276 @@
-import { useMemo } from 'react';
-import { Card, Chip, Separator, Skeleton, Spinner } from '@heroui/react';
+import { useMemo, useState } from 'react';
+import { Button, Chip, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { text } from '../../data/TableStore';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
+import { parseLevelList, useSettings } from '../../settings/context';
+import { RichText } from '../../lib/richtext';
 import { EntityListPanel } from '../shared/EntityListPanel';
 import { RarityLabel, rarityText } from '../../ui/RarityLabel';
 import { ListDetailLayout } from '../shared/ListDetailLayout';
 import { filterItems, useFacetOptions, useListFilters, type FacetDefinition } from '../shared/useListFilters';
-import { useWeaponDetail, useWeaponList, type WeaponSummary } from './useWeaponData';
+import { ChangeBadge, VersionDiff } from '../shared/versionDiff';
+import { DetailSection } from '../shared/DetailSection';
+import { PlaceholderText, blackboardValueMap } from '../shared/placeholders';
+import { ValueTip } from '../shared/ValueTip';
+import { useWeaponDetail, useWeaponList, type WeaponDetailTables, type WeaponSummary } from './useWeaponData';
 
 const FACET_KEYS = ['rarity', 'weaponType'] as const;
 
-function WeaponDetail({ weapon }: { weapon: WeaponSummary | null }) {
+/** 纯渲染视图：同一个视图用于当前版本与基线版本，供版本差异对比。 */
+function WeaponDetailView({ weapon, detail }: { weapon: WeaponSummary; detail: WeaponDetailTables }) {
     const { t } = useI18n();
     const client = useDataClient();
-    const { detail, error } = useWeaponDetail(weapon?.weaponId ?? null);
+    const { settings } = useSettings();
+    const weaponLevels = settings.levelSettings.enabled ? parseLevelList(settings.levelSettings.weaponLevels, 90) : [];
+    const [showAllLevels, setShowAllLevels] = useState(false);
 
-    if (!weapon) {
-        return (
-            <p className="py-16 text-center text-muted">
-                {t('modules.weapon.select', undefined, '请选择武器')}
-            </p>
-        );
-    }
+    const name = text(detail.item.name, weapon.name);
+    const desc = text(detail.item.desc);
+    const decoDesc = text(detail.item.decoDesc);
+    const weaponDesc = text(detail.weapon.weaponDesc);
+    const iconId = detail.item.iconId || weapon.weaponId;
+    const maxLevel = Number(detail.weapon.maxLv || weapon.maxLevel || 90);
 
-    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
+    const upgradeRows = (detail.upgrade[String(detail.weapon.levelTemplateId ?? '')]?.list ?? [])
+        .map(entry => ({ level: Number(entry.weaponLv ?? 0), atk: Number(entry.baseAtk ?? 0) }))
+        .filter(row => row.level > 0);
 
-    const description = detail ? text(detail.weapon.weaponDesc) || text(detail.item.desc) : '';
+    const visibleLevels = useMemo(() => {
+        if (weaponLevels.length === 0 || showAllLevels) return upgradeRows;
+        const levelSet = new Set(weaponLevels);
+        const filtered = upgradeRows.filter(row => levelSet.has(row.level));
+        if (filtered.length > 0) return filtered;
+        const fallback = upgradeRows.filter(row => row.level === Math.max(...weaponLevels));
+        return fallback.length > 0 ? fallback : upgradeRows;
+    }, [upgradeRows, weaponLevels, showAllLevels]);
+
+    const skillPatch = detail.skillPatch;
+    const skillIds = detail.weapon.weaponSkillList ?? [];
+    const breakthrough = detail.breakthrough[String(detail.weapon.breakthroughTemplateId ?? '')];
+    const talents = detail.talents[String(detail.weapon.talentTemplateId ?? '')];
 
     return (
         <div className="space-y-6">
-            <header className="flex items-center gap-4">
+            <header className="flex items-start gap-4">
                 <img
                     alt=""
-                    className="size-20 rounded-large bg-surface-secondary object-contain"
+                    className="size-20 shrink-0 rounded-large bg-surface-secondary object-contain"
                     src={client.dataSource.resolveImageUrl(weapon.icon)}
                 />
-                <div className="min-w-0">
-                    <h2 className="truncate text-2xl font-semibold">{weapon.name}</h2>
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="truncate text-2xl font-semibold">{name}</h2>
+                        <RarityLabel rarity={weapon.rarity} />
+                        <span className="text-xs text-muted">{weapon.weaponId}</span>
+                    </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                        <Chip size="sm"><RarityLabel rarity={weapon.rarity} /></Chip>
                         {weapon.weaponType ? (
                             <Chip size="sm" variant="secondary">
                                 {weapon.weaponType}
                             </Chip>
                         ) : null}
-                        {weapon.maxLevel ? (
-                            <Chip size="sm" variant="secondary">
-                                {t('common.level', undefined, '等级')} {weapon.maxLevel}
-                            </Chip>
-                        ) : null}
+                        <Chip size="sm" variant="secondary">
+                            {t('common.level', undefined, '等级')} {maxLevel}
+                        </Chip>
                     </div>
+                    {desc ? <p className="mt-2 text-sm whitespace-pre-wrap text-muted">{desc}</p> : null}
+                    {decoDesc ? <p className="mt-1 text-sm whitespace-pre-wrap text-muted">{decoDesc}</p> : null}
                 </div>
+                <img
+                    alt=""
+                    className="hidden h-40 w-40 shrink-0 rounded-large bg-surface-secondary object-contain lg:block"
+                    src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/gachaweapon/${iconId}.png`)}
+                    onError={event => {
+                        event.currentTarget.style.display = 'none';
+                    }}
+                />
             </header>
 
-            <Separator />
+            {upgradeRows.length > 0 ? (
+                <DetailSection title={t('modules.weapon.baseAttackRange', { max: upgradeRows.length }, `基础攻击力（1-${upgradeRows.length}级）`)}>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead>
+                                <tr className="border-b border-border text-muted">
+                                    <th className="px-3 py-2 text-left font-medium">{t('common.level', undefined, '等级')}</th>
+                                    <th className="px-3 py-2 text-left font-medium">{t('common.attack', undefined, '攻击力')}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {visibleLevels.map(row => (
+                                    <tr key={row.level} className="border-b border-separator last:border-0">
+                                        <td className="px-3 py-1.5">
+                                            <ValueTip display={row.level} details={{ rawValue: row.level }} />
+                                        </td>
+                                        <td className="px-3 py-1.5">
+                                            <ValueTip display={row.atk} details={{ rawValue: row.atk }} />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    {weaponLevels.length > 0 && upgradeRows.length > visibleLevels.length ? (
+                        <Button size="sm" variant="secondary" onPress={() => setShowAllLevels(prev => !prev)}>
+                            {showAllLevels
+                                ? t('common.collapseExtraLevels', undefined, '收起多余等级')
+                                : t('common.expandAllLevels', undefined, '展开所有等级')}
+                        </Button>
+                    ) : null}
+                </DetailSection>
+            ) : null}
 
-            {detail === null ? (
-                <Skeleton className="h-24 w-full" />
-            ) : description ? (
-                <Card className="min-w-0">
-                    <Card.Content className="text-sm leading-relaxed whitespace-pre-wrap">
-                        {description}
-                    </Card.Content>
-                </Card>
+            {skillIds.length > 0 ? (
+                <DetailSection title={t('modules.weapon.sections.skillData', undefined, '技能数据')}>
+                    {skillIds.map(skillId => {
+                        const bundle = skillPatch[skillId]?.SkillPatchDataBundle ?? [];
+                        if (bundle.length === 0) return null;
+                        const skillName = text(bundle[0]?.skillName, skillId);
+                        return (
+                            <div key={skillId} className="space-y-1.5">
+                                <p className="text-sm font-medium">{skillName}</p>
+                                {bundle.map((skill, index) => (
+                                    <div key={index} className="flex gap-2 text-sm">
+                                        <span className="shrink-0 text-muted">
+                                            {t('modules.weapon.levelAbbreviation', { level: Number(skill.level ?? 0) }, `Lv.${skill.level ?? ''}`)}
+                                        </span>
+                                        <span className="min-w-0 flex-1 whitespace-pre-wrap">
+                                            <PlaceholderText desc={text(skill.description)} valueMap={blackboardValueMap(skill.blackboard)} />
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        );
+                    })}
+                </DetailSection>
+            ) : null}
+
+            {breakthrough?.list?.length ? (
+                <DetailSection title={t('modules.weapon.sections.breakthroughMaterials', undefined, '突破材料')}>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {breakthrough.list.map((row, index) => {
+                            const level = Number(row.breakthroughShowLv ?? 0);
+                            const gold = Number(row.breakthroughGold ?? 0);
+                            return (
+                                <div key={index} className="rounded-medium border border-border p-3">
+                                    <p className="mb-2 text-sm font-medium">
+                                        {t('modules.weapon.breakthroughLevel', { level: level === 0 ? t('modules.weapon.initial', undefined, '初始') : level }, `突破 ${level}`)}
+                                    </p>
+                                    {gold > 0 ? (
+                                        <div className="flex items-center gap-2 py-0.5 text-sm">
+                                            <span className="text-muted">{t('modules.weapon.gold', undefined, '金币')}</span>
+                                            <span>{gold.toLocaleString()}</span>
+                                        </div>
+                                    ) : null}
+                                                    {(row.breakItemList ?? []).map((item, itemIndex) =>
+                                                        Number(item.count ?? 0) <= 0 ? null : (
+                                                            <div key={itemIndex} className="flex items-center gap-2 py-0.5 text-sm">
+                                                                <img
+                                                                    alt=""
+                                                                    className="size-5 rounded object-contain"
+                                                                    src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${detail.items[String(item.id ?? '')]?.iconId ?? item.id}.png`)}
+                                                                    onError={event => {
+                                                                        event.currentTarget.style.display = 'none';
+                                                                    }}
+                                                                />
+                                                                <span className="min-w-0 flex-1 truncate">
+                                                                    {text(detail.items[String(item.id ?? '')]?.name, String(item.id))}
+                                                                </span>
+                                                                <span>×{item.count}</span>
+                                                            </div>
+                                                        )
+                                                    )}
+                                    {(row.skillLevelBounds ?? []).some(bound => Number(bound.upperBound ?? 0) > 0) ? (
+                                        <div className="mt-1.5 space-y-0.5 text-xs text-muted">
+                                            {(row.skillLevelBounds ?? []).map((bound, boundIndex) => {
+                                                const lower = Number(bound.lowerBound ?? 0);
+                                                const upper = Number(bound.upperBound ?? 0);
+                                                if (upper <= 0) return null;
+                                                return (
+                                                    <div key={boundIndex}>
+                                                        {t('modules.weapon.skillLevelBounds', { skill: boundIndex + 1, lower, upper }, `技能${boundIndex + 1}：${lower}-${upper}`)}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    ) : null}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </DetailSection>
+            ) : null}
+
+            {talents?.list?.length ? (
+                <DetailSection title={t('modules.weapon.sections.potentials', undefined, '潜能')}>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {talents.list.map((row, index) => (
+                            <div key={index} className="rounded-medium border border-border p-3">
+                                <p className="mb-1.5 text-sm font-medium">
+                                    {t('modules.weapon.potentialLevel', { level: Number(row.talentLv ?? 0) }, `潜能 ${row.talentLv ?? ''}`)}
+                                </p>
+                                {(row.skillLevelExtraBounds ?? []).some(bound => Number(bound.upperBound ?? 0) > 0) ? (
+                                    <div className="space-y-0.5 text-sm text-muted">
+                                        {(row.skillLevelExtraBounds ?? []).map((bound, boundIndex) => {
+                                            const upper = Number(bound.upperBound ?? 0);
+                                            if (upper <= 0) return null;
+                                            return (
+                                                <div key={boundIndex}>
+                                                    {t('modules.weapon.skillUpperBound', { skill: boundIndex + 1, upper }, `技能${boundIndex + 1} 上限 +${upper}`)}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted">{t('modules.weapon.noExtraEffect', undefined, '无额外效果')}</p>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </DetailSection>
+            ) : null}
+
+            {weaponDesc ? (
+                <DetailSection title={t('modules.weapon.sections.story', undefined, '武器故事')}>
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                        <RichText text={weaponDesc} />
+                    </p>
+                </DetailSection>
             ) : null}
         </div>
+    );
+}
+
+function WeaponDetail({ weapon }: { weapon: WeaponSummary | null }) {
+    const { t } = useI18n();
+    const { data, error } = useWeaponDetail(weapon?.weaponId ?? null);
+
+    if (!weapon) {
+        return <p className="py-16 text-center text-muted">{t('modules.weapon.select', undefined, '请选择武器')}</p>;
+    }
+
+    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
+
+    if (!data) {
+        return (
+            <div className="space-y-3">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-24 w-full" />
+            </div>
+        );
+    }
+
+    const current = <WeaponDetailView weapon={weapon} detail={data.detail} />;
+    if (!data.baseline || !data.baseVersion) return current;
+
+    return (
+        <VersionDiff
+            baseVersion={data.baseVersion}
+            baseline={<WeaponDetailView weapon={weapon} detail={data.baseline} />}
+            current={current}
+        />
     );
 }
 
@@ -110,7 +314,12 @@ export function WeaponModule() {
                 name: item.name,
                 icon: item.icon,
                 subtitle: item.weaponType,
-                badge: item.rarity ? <RarityLabel rarity={item.rarity} /> : undefined
+                badge: (
+                    <span className="flex items-center gap-1.5">
+                        <ChangeBadge changeType={item.changeType as 'added' | 'modified' | undefined} />
+                        {item.rarity ? <RarityLabel rarity={item.rarity} /> : null}
+                    </span>
+                )
             })),
         [filtered]
     );
