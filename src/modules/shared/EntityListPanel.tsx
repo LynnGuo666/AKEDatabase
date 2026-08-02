@@ -180,16 +180,19 @@ export function EntityListPanel({
 
     const renderItem = (item: EntityListItem) => (
         <ListBox.Item id={item.id} textValue={item.name}>
-            <Avatar size="sm">
-                {/* 懒加载 + 异步解码：列表可能有上千项，避免一次性抢占全部连接 */}
-                <Avatar.Image
-                    alt=""
-                    decoding="async"
-                    loading="lazy"
-                    src={client.dataSource.resolveImageUrl(item.icon)}
-                />
-                <Avatar.Fallback>{item.name.slice(0, 1)}</Avatar.Fallback>
-            </Avatar>
+            {/* 没有图标的模块（如奖章分类）不占位，否则 Fallback 的首字会与名称重复 */}
+            {item.icon ? (
+                <Avatar size="sm">
+                    {/* 懒加载 + 异步解码：列表可能有上千项，避免一次性抢占全部连接 */}
+                    <Avatar.Image
+                        alt=""
+                        decoding="async"
+                        loading="lazy"
+                        src={client.dataSource.resolveImageUrl(item.icon)}
+                    />
+                    <Avatar.Fallback>{item.name.slice(0, 1)}</Avatar.Fallback>
+                </Avatar>
+            ) : null}
             <div className="flex min-w-0 flex-col">
                 <Label className="truncate">{item.name}</Label>
                 {item.subtitle ? <span className="truncate text-xs text-muted">{item.subtitle}</span> : null}

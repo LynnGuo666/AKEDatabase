@@ -54,5 +54,23 @@ export const MODULES: ModuleRegistry = [
         priority: 20,
         icon: ModuleIcon.v3_item,
         component: lazy(() => import('./item/ItemModule').then(m => ({ default: m.ItemModule })))
+    },
+    {
+        id: 'v3_dungeon',
+        titleKey: 'modules.dungeon.title',
+        descriptionKey: 'modules.dungeon.description',
+        priority: 21,
+        icon: ModuleIcon.v3_dungeon,
+        component: lazy(() => import('./dungeon/DungeonModule').then(m => ({ default: m.DungeonModule })))
+    },
+    {
+        id: 'v3_achievement',
+        titleKey: 'modules.achievement.title',
+        descriptionKey: 'modules.achievement.description',
+        priority: 22,
+        icon: ModuleIcon.v3_achievement,
+        component: lazy(() =>
+            import('./achievement/AchievementModule').then(m => ({ default: m.AchievementModule }))
+        )
     }
 ];

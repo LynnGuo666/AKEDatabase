@@ -9,7 +9,6 @@ import {
     Flask,
     Funnel,
     Gear,
-    Geo,
     Ghost,
     House,
     Lock,
@@ -19,6 +18,7 @@ import {
     Shield,
     ShoppingCart,
     Sliders,
+    TargetDart,
     TShirt,
     Xmark
 } from '@gravity-ui/icons';
@@ -58,7 +58,7 @@ export const ModuleIcon = {
     v3_equip: TShirt,
     v3_shop: ShoppingCart,
     v3_achievement: Medal,
-    v3_dungeon: Geo,
+    v3_dungeon: TargetDart,
     v3_activity: Calendar,
     v3_cc: Puzzle,
     season_tower: Cube,
