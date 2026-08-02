@@ -1,74 +1,228 @@
 import { useMemo } from 'react';
-import { Card, Chip, Separator, Skeleton, Spinner } from '@heroui/react';
+import { Chip, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
+import { RichText } from '../../lib/richtext';
 import { EntityListPanel } from '../shared/EntityListPanel';
 import { RarityLabel, rarityText } from '../../ui/RarityLabel';
 import { ListDetailLayout } from '../shared/ListDetailLayout';
+import { DetailSection } from '../shared/DetailSection';
+import { PlaceholderText } from '../shared/placeholders';
+import { ChangeBadge, VersionDiff } from '../shared/versionDiff';
 import { filterItems, useFacetOptions, useListFilters, type FacetDefinition } from '../shared/useListFilters';
-import { useItemDetail, useItemList, type ItemSummary } from './useItemData';
+import { useItemDetail, useItemList, type CraftRecipe, type ItemDetailData, type ItemSummary } from './useItemData';
 
 const FACET_KEYS = ['rarity', 'type'] as const;
 
-function ItemDetail({ item }: { item: ItemSummary | null }) {
+function CraftRecipeCard({ recipe, isOutgoing }: { recipe: CraftRecipe; isOutgoing: boolean }) {
+    const client = useDataClient();
+    const items = recipe[isOutgoing ? 'inputs' : 'outputs'];
+    const title = isOutgoing
+        ? `${recipe.kind} · 用途`
+        : `${recipe.kind} · 来源`;
+
+    return (
+        <div className="rounded-medium border border-border p-3">
+            <p className="mb-2 text-sm font-medium">{title}</p>
+            <div className="space-y-0.5">
+                {items.map((item, index) => (
+                    <div key={`${item.id}-${index}`} className="flex items-center gap-2 text-sm">
+                        <img
+                            alt=""
+                            className="size-5 rounded object-contain"
+                            decoding="async"
+                            loading="lazy"
+                            src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${item.id}.png`)}
+                            onError={event => {
+                                event.currentTarget.style.display = 'none';
+                            }}
+                        />
+                        <span className="min-w-0 flex-1 truncate">{item.id}</span>
+                        <span className="shrink-0 tabular-nums">×{item.count}</span>
+                    </div>
+                ))}
+            </div>
+            {recipe.durationMs > 0 ? (
+                <p className="mt-1 text-xs text-muted">耗时 {(recipe.durationMs / 1000).toFixed(0)}s</p>
+            ) : null}
+        </div>
+    );
+}
+
+function ItemDetailView({ item, detail }: { item: ItemSummary; detail: ItemDetailData }) {
     const { t } = useI18n();
     const client = useDataClient();
-    const { detail, error } = useItemDetail(item?.itemId ?? null);
 
-    if (!item) {
-        return (
-            <p className="py-16 text-center text-muted">{t('modules.item.select', undefined, '请选择物品')}</p>
-        );
-    }
-
-    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
+    const incomingRecipes = detail.craftRecipes.filter(r => r.outputs.some(o => o.id === item.itemId));
+    const outgoingRecipes = detail.craftRecipes.filter(r => r.inputs.some(i => i.id === item.itemId));
 
     return (
         <div className="space-y-6">
-            <header className="flex items-center gap-4">
+            <header className="flex items-start gap-4">
                 <img
                     alt=""
-                    className="size-20 rounded-large bg-surface-secondary object-contain"
+                    className="size-20 shrink-0 rounded-large bg-surface-secondary object-contain"
                     src={client.dataSource.resolveImageUrl(item.icon)}
                 />
-                <div className="min-w-0">
-                    <h2 className="truncate text-2xl font-semibold">{item.name}</h2>
+                <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-2xl font-semibold">{detail.description ? item.name : detail.description || item.name}</h2>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                         {item.rarity ? <Chip size="sm"><RarityLabel rarity={item.rarity} /></Chip> : null}
-                        {item.typeName ? (
-                            <Chip size="sm" variant="secondary">
-                                {item.typeName}
-                            </Chip>
-                        ) : null}
+                        {item.typeName ? <Chip size="sm" variant="secondary">{item.typeName}</Chip> : null}
+                        <span className="text-xs text-muted">{item.itemId}</span>
                     </div>
                 </div>
             </header>
 
-            <Separator />
+            {detail.description ? (
+                <DetailSection title={t('modules.item.sections.description', undefined, '描述')}>
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                        <RichText text={detail.description} />
+                    </p>
+                </DetailSection>
+            ) : null}
 
-            {detail === null ? (
-                <Skeleton className="h-24 w-full" />
-            ) : (
-                <>
-                    {detail.description ? (
-                        <Card className="min-w-0">
-                            <Card.Content className="text-sm leading-relaxed whitespace-pre-wrap">
-                                {detail.description}
-                            </Card.Content>
-                        </Card>
+            {detail.flavor && detail.flavor !== detail.description ? (
+                <DetailSection title={t('modules.item.sections.flavor', undefined, '图鉴描述')}>
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted">
+                        <RichText text={detail.flavor} />
+                    </p>
+                </DetailSection>
+            ) : null}
+
+            {detail.properties.length > 0 ? (
+                <DetailSection title={t('modules.item.sections.properties', undefined, '物品属性')}>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {detail.properties.map(prop => (
+                            <div key={prop.label} className="flex items-baseline gap-1.5 rounded-medium bg-surface-secondary px-2 py-1 text-xs">
+                                <span className="truncate text-muted">{prop.label}</span>
+                                <span className="ml-auto font-medium">{prop.value}</span>
+                            </div>
+                        ))}
+                    </div>
+                </DetailSection>
+            ) : null}
+
+            {detail.useEffect?.description ? (
+                <DetailSection title={t('modules.item.sections.useEffect', undefined, '使用效果')}>
+                    <p className="text-sm whitespace-pre-wrap">
+                        <PlaceholderText desc={detail.useEffect.description} valueMap={detail.useEffect.valueMap} />
+                    </p>
+                    {detail.useEffect.duration > 0 ? (
+                        <p className="mt-1 text-xs text-muted">
+                            {t('modules.item.duration', { seconds: detail.useEffect.duration }, `持续 ${detail.useEffect.duration}s`)}
+                        </p>
                     ) : null}
-                    {/* 图鉴描述是风味文本，与功能描述分开展示 */}
-                    {detail.flavor && detail.flavor !== detail.description ? (
-                        <Card className="min-w-0" variant="secondary">
-                            <Card.Content className="text-sm leading-relaxed whitespace-pre-wrap text-muted">
-                                {detail.flavor}
-                            </Card.Content>
-                        </Card>
+                </DetailSection>
+            ) : null}
+
+            {detail.equipEffect?.description ? (
+                <DetailSection title={t('modules.item.sections.equipEffect', undefined, '装备效果')}>
+                    <p className="text-sm whitespace-pre-wrap">
+                        <PlaceholderText desc={detail.equipEffect.description} valueMap={detail.equipEffect.valueMap} />
+                    </p>
+                    {detail.equipEffect.extraDesc ? (
+                        <p className="mt-1 text-sm text-muted whitespace-pre-wrap">
+                            <PlaceholderText desc={detail.equipEffect.extraDesc} valueMap={detail.equipEffect.valueMap} />
+                        </p>
                     ) : null}
-                </>
-            )}
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                        {detail.equipEffect.chargeCount > 0 ? (
+                            <Chip size="sm" variant="secondary">
+                                {t('modules.item.chargeCount', { count: detail.equipEffect.chargeCount }, `次数 ${detail.equipEffect.chargeCount}`)}
+                            </Chip>
+                        ) : null}
+                        {detail.equipEffect.cooldown > 0 ? (
+                            <Chip size="sm" variant="secondary">
+                                {t('modules.item.cooldown', { seconds: detail.equipEffect.cooldown }, `冷却 ${detail.equipEffect.cooldown}s`)}
+                            </Chip>
+                        ) : null}
+                        {detail.equipEffect.castTime > 0 ? (
+                            <Chip size="sm" variant="secondary">
+                                {t('modules.item.castTime', { seconds: detail.equipEffect.castTime }, `施法 ${detail.equipEffect.castTime}s`)}
+                            </Chip>
+                        ) : null}
+                    </div>
+                </DetailSection>
+            ) : null}
+
+            {detail.craftRecipes.length > 0 ? (
+                <DetailSection title={t('modules.item.sections.craftRecipes', undefined, '合成路径')}>
+                    <div className="space-y-3">
+                        {incomingRecipes.length > 0 ? (
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {incomingRecipes.map(recipe => (
+                                    <CraftRecipeCard key={recipe.recipeId} recipe={recipe} isOutgoing={false} />
+                                ))}
+                            </div>
+                        ) : null}
+                        {outgoingRecipes.length > 0 ? (
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {outgoingRecipes.map(recipe => (
+                                    <CraftRecipeCard key={recipe.recipeId} recipe={recipe} isOutgoing={true} />
+                                ))}
+                            </div>
+                        ) : null}
+                    </div>
+                </DetailSection>
+            ) : null}
+
+            {detail.obtainWays.length > 0 ? (
+                <DetailSection title={t('modules.item.sections.obtainWays', undefined, '获取途径')}>
+                    <div className="flex flex-wrap gap-2">
+                        {detail.obtainWays.map(way => (
+                            <div key={way.id} className="flex items-center gap-1.5 rounded-medium bg-surface-secondary px-2 py-1 text-xs">
+                                {way.icon ? (
+                                    <img
+                                        alt=""
+                                        className="size-4 object-contain"
+                                        decoding="async"
+                                        loading="lazy"
+                                        src={client.dataSource.resolveImageUrl(way.icon)}
+                                        onError={event => {
+                                            event.currentTarget.style.display = 'none';
+                                        }}
+                                    />
+                                ) : null}
+                                <span>{way.description}</span>
+                            </div>
+                        ))}
+                    </div>
+                </DetailSection>
+            ) : null}
         </div>
+    );
+}
+
+function ItemDetail({ item }: { item: ItemSummary | null }) {
+    const { t } = useI18n();
+    const { detail, error } = useItemDetail(item?.itemId ?? null);
+
+    if (!item) {
+        return <p className="py-16 text-center text-muted">{t('modules.item.select', undefined, '请选择物品')}</p>;
+    }
+
+    if (error) return <p className="py-16 text-center text-danger">{error.message}</p>;
+
+    if (!detail) {
+        return (
+            <div className="space-y-3">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-24 w-full" />
+            </div>
+        );
+    }
+
+    const current = <ItemDetailView item={item} detail={detail} />;
+    if (!detail.baseline || !detail.baseVersion) return current;
+
+    return (
+        <VersionDiff
+            baseVersion={detail.baseVersion}
+            baseline={<ItemDetailView item={item} detail={detail.baseline} />}
+            current={current}
+        />
     );
 }
 
@@ -93,7 +247,6 @@ export function ItemModule() {
                 label: t('common.category', undefined, '分类'),
                 valueOf: entry => entry.typeId,
                 displayOf: entry => entry.typeName,
-                // 类型有近百种，按名称排序便于查找
                 sort: (a, b) => a.label.localeCompare(b.label, 'zh-Hans')
             }
         ],
@@ -114,7 +267,12 @@ export function ItemModule() {
                 name: entry.name,
                 icon: entry.icon,
                 subtitle: entry.typeName,
-                badge: entry.rarity ? <RarityLabel rarity={entry.rarity} /> : undefined
+                badge: (
+                    <span className="flex items-center gap-1.5">
+                        <ChangeBadge changeType={entry.changeType as 'added' | 'modified' | undefined} />
+                        {entry.rarity ? <RarityLabel rarity={entry.rarity} /> : null}
+                    </span>
+                )
             })),
         [filtered]
     );
