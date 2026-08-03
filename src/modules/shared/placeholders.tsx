@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { RichText } from '../../lib/richtext';
 import { ValueTip, displayNumber, displayRawValue, type ValueTipDetails } from './ValueTip';
 import type { GameMaps } from '../../data/useGameMaps';
 
@@ -271,7 +273,33 @@ export function splitTalentPlaceholders(
     return segments;
 }
 
-/** 渲染 talent 占位符描述。 */
+/** 把切好的段落渲染成节点。 */
+function renderSegments(segments: readonly PlaceholderSegment[], keyPrefix: string): ReactNode {
+    return (
+        <>
+            {segments.map((segment, index) =>
+                segment.kind === 'text' ? (
+                    <span key={`${keyPrefix}-${index}`}>{segment.text}</span>
+                ) : (
+                    <ValueTip
+                        key={`${keyPrefix}-${index}`}
+                        display={segment.display}
+                        details={segment.details!}
+                    />
+                )
+            )}
+        </>
+    );
+}
+
+/**
+ * 渲染 talent 占位符描述。
+ *
+ * 对应旧实现的 `parseText(replaceTalentPlaceholders(desc, dataList))`：
+ * 富文本在外层分词，占位符在文本段内计算。顺序不能反 —— 描述里存在
+ * `<@ba.vup>{0,1:0%}</>` 这种占位符嵌在标签内部的写法，先切占位符会让
+ * 开合标签落进不同片段而无法配对，标签就会以原文漏到界面上。
+ */
 export function TalentPlaceholderText({
     desc,
     dataList
@@ -279,32 +307,25 @@ export function TalentPlaceholderText({
     desc: string;
     dataList: Parameters<typeof splitTalentPlaceholders>[1];
 }) {
-    const segments = splitTalentPlaceholders(desc, dataList);
     return (
-        <>
-            {segments.map((segment, index) =>
-                segment.kind === 'text' ? (
-                    <span key={index}>{segment.text}</span>
-                ) : (
-                    <ValueTip key={index} display={segment.display} details={segment.details!} />
-                )
-            )}
-        </>
+        <RichText
+            renderText={(text, key) => renderSegments(splitTalentPlaceholders(text, dataList), key)}
+            text={removeDynamicFloorSegments(desc)}
+        />
     );
 }
 
-/** 渲染带占位符计算的描述文本。 */
+/**
+ * 渲染带占位符计算的描述文本。
+ *
+ * 与 TalentPlaceholderText 同理，对应旧实现的
+ * `parseText(replacePlaceholders(desc, valueMap))`。
+ */
 export function PlaceholderText({ desc, valueMap }: { desc: string; valueMap: Record<string, number> }) {
-    const segments = splitPlaceholders(desc, valueMap);
     return (
-        <>
-            {segments.map((segment, index) =>
-                segment.kind === 'text' ? (
-                    <span key={index}>{segment.text}</span>
-                ) : (
-                    <ValueTip key={index} display={segment.display} details={segment.details!} />
-                )
-            )}
-        </>
+        <RichText
+            renderText={(text, key) => renderSegments(splitPlaceholders(text, valueMap), key)}
+            text={removeDynamicFloorSegments(desc)}
+        />
     );
 }

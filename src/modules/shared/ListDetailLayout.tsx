@@ -44,7 +44,12 @@ export function ListDetailLayout({
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            {/* 桌面端：上下分区。列表区限高可独立滚动，详情占剩余空间 */}
+            {/*
+              * 桌面端：上下分区。
+              * 列表区限高并自行滚动；超大列表时 EntityListPanel 内部会启用
+              * 虚拟化（ListBox 自己滚动），此处的 overflow 对它是空操作 ——
+              * 虚拟化容器高度小于本区上限，不会叠出第二根滚动条。
+              */}
             <div className="hidden h-full min-h-0 flex-col lg:flex">
                 <section
                     aria-label={listTitle}

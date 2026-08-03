@@ -162,12 +162,20 @@ function StyledSpan({
     );
 }
 
-/** 扫描文本，把 `<image>`、`<@tag>`、`<#tag>` 标记解析成渲染节点。 */
+/**
+ * 扫描文本，把 `<image>`、`<@tag>`、`<#tag>` 标记解析成渲染节点。
+ *
+ * `renderText` 可以接管纯文本段的渲染 —— 占位符计算靠它挂进来。必须由外层
+ * 富文本先分词、再处理文本段，不能反过来：描述里存在
+ * `<@ba.vup>{atk*0.5:0%}</>` 这种占位符嵌在标签内部的写法，
+ * 若先按占位符切分，开合标签会落进不同的片段而无法配对。
+ */
 function parseRichText(
     source: string,
     config: RichTextConfig,
     depth: number,
-    resolveImage: (path: string) => string
+    resolveImage: (path: string) => string,
+    renderText?: (text: string, key: string) => ReactNode
 ): ReactNode[] {
     const nodes: ReactNode[] = [];
     let index = 0;
@@ -181,7 +189,9 @@ function parseRichText(
         const parts = buffer.split('\n');
         parts.forEach((part, partIndex) => {
             if (partIndex > 0) nodes.push(<br key={`br-${nodes.length}`} />);
-            if (part) nodes.push(part);
+            if (part) {
+                nodes.push(renderText ? renderText(part, `txt-${nodes.length}`) : part);
+            }
         });
         buffer = '';
     };
@@ -260,7 +270,7 @@ function parseRichText(
                     continue;
                 }
                 flush();
-                const innerNodes = parseRichText(inner, config, depth + 1, resolveImage);
+                const innerNodes = parseRichText(inner, config, depth + 1, resolveImage, renderText);
                 const key = `t-${nodes.length}`;
                 if (prefix === '@') {
                     const styleDef = config.styles[tagName];
@@ -357,11 +367,27 @@ function parseRichText(
 }
 
 /** 渲染游戏内富文本。resolveImage 默认指向数据域图片解析。 */
-export function RichText({ text: source, className }: { text: string | null | undefined; className?: string }) {
+export function RichText({
+    text: source,
+    className,
+    renderText
+}: {
+    text: string | null | undefined;
+    className?: string;
+    /**
+     * 接管纯文本段的渲染。占位符计算走这里 —— 富文本必须先分词，
+     * 否则 `<@tag>{expr}</>` 这类嵌套写法的标签会被切散。
+     */
+    renderText?: (text: string, key: string) => ReactNode;
+}) {
     const client = useDataClient();
     const config = useRichTextConfig();
     if (!source) return null;
     const normalized = String(source).replace(/\\r\\n|\\n|\\r/g, '\n').replace(/\r\n?/g, '\n');
-    const nodes = config ? parseRichText(normalized, config, 0, path => client.dataSource.resolveImageUrl(path)) : null;
-    return <span className={className}>{nodes ?? normalized}</span>;
+    const nodes = config
+        ? parseRichText(normalized, config, 0, path => client.dataSource.resolveImageUrl(path), renderText)
+        : null;
+    // 配置未就绪时退回纯文本，但仍让 renderText 有机会处理占位符
+    const fallback = renderText ? renderText(normalized, 'txt-fallback') : normalized;
+    return <span className={className}>{nodes ?? fallback}</span>;
 }

@@ -2,11 +2,13 @@ import {
     Avatar,
     Label,
     ListBox,
+    ListLayout,
     SearchField,
     Select,
     Separator,
     ToggleButton,
-    ToggleButtonGroup
+    ToggleButtonGroup,
+    Virtualizer
 } from '@heroui/react';
 import type { ReactNode } from 'react';
 import type { Selection } from 'react-aria-components';
@@ -25,6 +27,18 @@ export interface EntityListItem {
     /** 右侧徽标内容，通常是稀有度；可以是节点以便使用图标。 */
     badge?: ReactNode;
 }
+
+/**
+ * 超过这个条目数就退回单列并启用虚拟化。
+ *
+ * 网格能一屏铺开更多条目，但全量渲染上千个节点会让每次搜索/筛选都重排整个
+ * 列表（物品模块五千多条，实测输入延迟到秒级）。阈值取得比一屏网格能显示的
+ * 条目数（约 12-16）高不少，让常见的中等列表都保留网格。
+ */
+const VIRTUALIZE_THRESHOLD = 200;
+
+/** 与实际渲染行高保持一致，虚拟化靠它计算滚动位置。 */
+const ROW_HEIGHT = 52;
 
 /**
  * 超过这个选项数就从按钮组改为下拉多选。
@@ -201,12 +215,10 @@ export function EntityListPanel({
         </ListBox.Item>
     );
 
-    const listBox = (
+    const listBox = (className: string) => (
         <ListBox
             aria-label={listLabel}
-            // 网格布局：条目横向铺开而不是单列堆叠。auto-fill + minmax 让列数
-            // 随可用宽度自适应，窄屏自动退回单列。
-            className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-1 border-none bg-transparent p-2"
+            className={className}
             items={items}
             selectedKeys={activeId ? [activeId] : []}
             selectionMode="single"
@@ -219,11 +231,25 @@ export function EntityListPanel({
     let listContent: ReactNode;
     if (items.length === 0) {
         listContent = <p className="p-6 text-center text-sm text-muted">{emptyText}</p>;
+    } else if (items.length > VIRTUALIZE_THRESHOLD) {
+        // 超大列表（物品有五千多条）必须虚拟化：全量渲染会让每次搜索/筛选
+        // 都重排上千个节点，输入延迟到秒级。
+        //
+        // 代价是退回单列 —— react-aria 的 ListLayout 是单列模型，按 rowHeight
+        // 逐行定位，套到多列网格上会条目重叠、滚动高度算错；而 GridLayout 面向
+        // GridList，不适配 ListBox 的语义。宁可在超大列表上牺牲列数，
+        // 也不能牺牲可用性。
+        listContent = (
+            <Virtualizer layout={ListLayout} layoutOptions={{ rowHeight: ROW_HEIGHT }}>
+                {listBox('h-[45vh] gap-1 overflow-y-auto border-none bg-transparent p-2')}
+            </Virtualizer>
+        );
     } else {
-        // 网格布局下不做虚拟化：react-aria 的 ListLayout 是单列模型，
-        // 会按 rowHeight 逐行定位，和多列网格对不上（条目重叠、滚动高度算错）。
-        // 图片本身带 loading="lazy"，视口外的不会真正发请求，大列表也不会打满连接。
-        listContent = listBox;
+        // 中小列表用网格：条目横向铺开，一屏能看到的条目数远多于单列。
+        // auto-fill + minmax 让列数随宽度自适应，窄屏自动退回单列。
+        listContent = listBox(
+            'grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-1 border-none bg-transparent p-2'
+        );
     }
 
     return (
