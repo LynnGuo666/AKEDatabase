@@ -44,11 +44,11 @@ export function ListDetailLayout({
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            {/* 桌面端：上下分区 */}
+            {/* 桌面端：上下分区。列表区限高可独立滚动，详情占剩余空间 */}
             <div className="hidden h-full min-h-0 flex-col lg:flex">
                 <section
                     aria-label={listTitle}
-                    className="max-h-[45vh] shrink-0 overflow-y-auto border-b border-border"
+                    className="max-h-[55vh] shrink-0 overflow-y-auto border-b border-border"
                 >
                     {list}
                 </section>
