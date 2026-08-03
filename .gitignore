@@ -1,7 +1,23 @@
 .kilo
+
+# 游戏资源与配置表：体积巨大，运行时从数据源拉取，不入库
 public/TableCfg/
 public/Json/
 public/images/
+
+# 各语言下的实体数据目录（character/item/dungeon/... 及 v2_ 系列）同样运行时拉取。
+# 仅保留 i18n.json、maps.json、tip.md、research/、about/ 等少量随仓库分发的文件。
+public/*/achievement/
+public/*/activity/
+public/*/character/
+public/*/dungeon/
+public/*/enemy/
+public/*/equip/
+public/*/item/
+public/*/weapon/
+public/*/v2_*/
+public/*/v3_*/
+
 tools/r2-sync.local.json
 tools/
 /.agents
