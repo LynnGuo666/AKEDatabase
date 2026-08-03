@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Card, Chip, Separator, Skeleton, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, Separator, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
@@ -286,7 +287,7 @@ export function AchievementModule() {
                 />
             }
             listTitle={t('modules.achievement.select', undefined, '请选择分类')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

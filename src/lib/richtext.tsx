@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Tooltip } from '@heroui/react';
 import { useDataClient, useTables } from '../data/context';
 import { text, type Table, type TableRow } from '../data/TableStore';
@@ -109,6 +109,59 @@ export function useRichTextConfig(): RichTextConfig | null {
     return config;
 }
 
+/**
+ * 带配色/图标的行内文本片段。
+ *
+ * 只有存在图标时才用 `inline-flex` —— flex 容器内的文本不参与外层行盒换行，
+ * 无条件套用会让长描述整段溢出不折行。纯配色走普通 `<span>`（可正常换行）。
+ * color 施加在文字上而不是外层容器，避免图标（尤其用 currentColor 的）被染色。
+ * 与旧实现的 `.textstyle-icon-text` 结构一致。
+ */
+function StyledSpan({
+    children,
+    className,
+    color,
+    image,
+    resolveImage,
+    scale
+}: {
+    children: ReactNode;
+    className?: string;
+    color: string | null;
+    image: string | null;
+    resolveImage: (path: string) => string;
+    scale: number;
+}) {
+    const textStyle = color ? { color } : undefined;
+
+    if (!image) {
+        return (
+            <span className={className} style={textStyle}>
+                {children}
+            </span>
+        );
+    }
+
+    return (
+        <span className="inline-flex items-baseline gap-0.5">
+            <img
+                alt=""
+                className="inline-block self-center"
+                decoding="async"
+                loading="lazy"
+                src={resolveImage(image)}
+                style={{ transform: `scale(${scale})` }}
+                onError={event => {
+                    event.currentTarget.style.display = 'none';
+                }}
+            />
+            <span className={className} style={textStyle}>
+                {children}
+            </span>
+        </span>
+    );
+}
+
 /** 扫描文本，把 `<image>`、`<@tag>`、`<#tag>` 标记解析成渲染节点。 */
 function parseRichText(
     source: string,
@@ -120,13 +173,17 @@ function parseRichText(
     let index = 0;
     const length = source.length;
 
-    const pushText = (value: string) => {
-        if (!value) return;
-        const parts = value.split('\n');
+    // 普通字符先攒在缓冲区，遇到标记或结尾再一次性产出。
+    // 逐字符 push 会让一段几百字的描述产生同等数量的 React 子节点。
+    let buffer = '';
+    const flush = () => {
+        if (!buffer) return;
+        const parts = buffer.split('\n');
         parts.forEach((part, partIndex) => {
-            if (partIndex > 0) nodes.push(<br key={`br-${nodes.length}-${partIndex}`} />);
+            if (partIndex > 0) nodes.push(<br key={`br-${nodes.length}`} />);
             if (part) nodes.push(part);
         });
+        buffer = '';
     };
 
     while (index < length) {
@@ -135,7 +192,7 @@ function parseRichText(
             if (source.slice(index, index + 6) === '<image') {
                 const end = source.indexOf('>', index);
                 if (end === -1) {
-                    pushText(char);
+                    buffer += char;
                     index += 1;
                     continue;
                 }
@@ -144,6 +201,7 @@ function parseRichText(
                 if (match) {
                     let path = match[1] ?? '';
                     if (!path.includes('.')) path += '.png';
+                    flush();
                     nodes.push(
                         <img
                             key={`img-${nodes.length}`}
@@ -166,7 +224,7 @@ function parseRichText(
                 const prefix = source[index + 1]!;
                 const tagNameEnd = source.indexOf('>', index);
                 if (tagNameEnd === -1) {
-                    pushText(char);
+                    buffer += char;
                     index += 1;
                     continue;
                 }
@@ -197,105 +255,93 @@ function parseRichText(
                     }
                 }
                 if (!closed) {
-                    pushText(source.slice(index, tagNameEnd + 1));
+                    buffer += source.slice(index, tagNameEnd + 1);
                     index = tagNameEnd + 1;
                     continue;
                 }
+                flush();
                 const innerNodes = parseRichText(inner, config, depth + 1, resolveImage);
+                const key = `t-${nodes.length}`;
                 if (prefix === '@') {
                     const styleDef = config.styles[tagName];
                     if (!styleDef) {
+                        // 旧版：无样式定义时直接返回内容，只有 info 类标签走灰字
                         nodes.push(
-                            <span key={`s-${nodes.length}`} className={tagName.includes('info') ? 'text-muted' : undefined}>
-                                {innerNodes}
-                            </span>
+                            tagName.includes('info') ? (
+                                <span key={key} className="text-muted">
+                                    {innerNodes}
+                                </span>
+                            ) : (
+                                <Fragment key={key}>{innerNodes}</Fragment>
+                            )
                         );
                     } else {
                         const color = styleDef.color[1] ?? styleDef.color[0] ?? null;
                         const image = styleDef.image[1] ?? styleDef.image[0] ?? null;
                         const scale = styleDef.scale[1] ?? styleDef.scale[0] ?? 1;
                         nodes.push(
-                            <span key={`s-${nodes.length}`} className="inline-flex items-center gap-0.5" style={color ? { color } : undefined}>
-                                {image ? (
-                                    <img
-                                        alt=""
-                                        className="inline-block"
-                                        decoding="async"
-                                        loading="lazy"
-                                        src={resolveImage(image)}
-                                        style={{ transform: `scale(${scale})` }}
-                                        onError={event => {
-                                            event.currentTarget.style.display = 'none';
-                                        }}
-                                    />
-                                ) : null}
+                            <StyledSpan
+                                key={key}
+                                color={color}
+                                image={image}
+                                resolveImage={resolveImage}
+                                scale={scale}
+                            >
                                 {innerNodes}
-                            </span>
+                            </StyledSpan>
                         );
                     }
-                } else {
+                } else if (depth >= 2) {
                     // 二级以上的嵌套链接不再渲染成链接，避免 tooltip 套 tooltip
-                    if (depth >= 2) {
-                        nodes.push(<span key={`h-${nodes.length}`}>{innerNodes}</span>);
+                    nodes.push(<Fragment key={key}>{innerNodes}</Fragment>);
+                } else {
+                    const def = config.hyperlinks[tagName];
+                    if (!def) {
+                        nodes.push(<Fragment key={key}>{innerNodes}</Fragment>);
                     } else {
-                        const def = config.hyperlinks[tagName];
-                        const styleDef = def?.styleid ? config.styles[def.styleid] : undefined;
+                        const styleDef = def.styleid ? config.styles[def.styleid] : undefined;
                         const color = styleDef?.color[1] ?? styleDef?.color[0] ?? null;
                         const image = styleDef?.image[1] ?? styleDef?.image[0] ?? null;
                         const scale = styleDef?.scale[1] ?? styleDef?.scale[0] ?? 1;
                         const content = (
-                            <span
+                            <StyledSpan
                                 className="tag-hyperlink cursor-pointer underline decoration-dotted underline-offset-2"
-                                style={color ? { color } : undefined}
+                                color={color}
+                                image={image}
+                                resolveImage={resolveImage}
+                                scale={scale}
                             >
-                                {image ? (
-                                    <img
-                                        alt=""
-                                        className="inline-block"
-                                        decoding="async"
-                                        loading="lazy"
-                                        src={resolveImage(image)}
-                                        style={{ transform: `scale(${scale})` }}
-                                        onError={event => {
-                                            event.currentTarget.style.display = 'none';
-                                        }}
-                                    />
-                                ) : null}
                                 {innerNodes}
-                            </span>
+                            </StyledSpan>
                         );
                         nodes.push(
-                            def ? (
-                                <Tooltip.Root key={`h-${nodes.length}`} closeDelay={0} delay={0}>
-                                    <Tooltip.Trigger>{content}</Tooltip.Trigger>
-                                    <Tooltip.Content className="max-w-xs" offset={6}>
-                                        <div className="space-y-1">
-                                            {def.name ? (
-                                                <p className="flex items-center gap-1 text-sm font-semibold">
-                                                    {def.iconPath ? (
-                                                        <img
-                                                            alt=""
-                                                            className="h-[1.2em] w-[1.2em]"
-                                                            decoding="async"
-                                                            loading="lazy"
-                                                            src={resolveImage(def.iconPath)}
-                                                            onError={event => {
-                                                                event.currentTarget.style.display = 'none';
-                                                            }}
-                                                        />
-                                                    ) : null}
-                                                    {def.name}
-                                                </p>
-                                            ) : null}
-                                            {def.desc ? (
-                                                <p className="text-sm whitespace-pre-wrap text-muted">{def.desc}</p>
-                                            ) : null}
-                                        </div>
-                                    </Tooltip.Content>
-                                </Tooltip.Root>
-                            ) : (
-                                <span key={`h-${nodes.length}`}>{innerNodes}</span>
-                            )
+                            <Tooltip.Root key={key} closeDelay={0} delay={0}>
+                                <Tooltip.Trigger>{content}</Tooltip.Trigger>
+                                <Tooltip.Content className="max-w-xs" offset={6}>
+                                    <div className="space-y-1">
+                                        {def.name ? (
+                                            <p className="flex items-center gap-1 text-sm font-semibold">
+                                                {def.iconPath ? (
+                                                    <img
+                                                        alt=""
+                                                        className="h-[1.2em] w-[1.2em]"
+                                                        decoding="async"
+                                                        loading="lazy"
+                                                        src={resolveImage(def.iconPath)}
+                                                        onError={event => {
+                                                            event.currentTarget.style.display = 'none';
+                                                        }}
+                                                    />
+                                                ) : null}
+                                                {def.name}
+                                            </p>
+                                        ) : null}
+                                        {def.desc ? (
+                                            <p className="text-sm whitespace-pre-wrap text-muted">{def.desc}</p>
+                                        ) : null}
+                                    </div>
+                                </Tooltip.Content>
+                            </Tooltip.Root>
                         );
                     }
                 }
@@ -303,9 +349,10 @@ function parseRichText(
                 continue;
             }
         }
-        pushText(char);
+        buffer += char;
         index += 1;
     }
+    flush();
     return nodes;
 }
 

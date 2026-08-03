@@ -3,7 +3,7 @@ import { Button } from '@heroui/react';
 import { useI18n } from '../../i18n/context';
 import { parseLevelList, useSettings } from '../../settings/context';
 import { text } from '../../data/TableStore';
-import { PlaceholderText, removeDynamicFloorSegments } from './placeholders';
+import { PlaceholderText } from './placeholders';
 import { ValueTip } from './ValueTip';
 
 /**
@@ -105,7 +105,7 @@ export function SkillLevelTable({ title, rows, maxLevel = 90, defaultExpandAll =
                     </thead>
                     <tbody>
                         {visibleRows.map((row, index) => {
-                            const desc = removeDynamicFloorSegments(text(row.description));
+                            const desc = text(row.description);
                             const valueMap: Record<string, number> = {};
                             (row.blackboard ?? []).forEach(item => {
                                 const value = item.value;

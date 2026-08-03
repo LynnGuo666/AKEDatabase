@@ -146,41 +146,43 @@ export function evaluatePlaceholder(expression: string, format: string, valueMap
     };
 }
 
-/** 旧版格式串 `0` / `0.0...` / `0%` / `0.0...%`，与 gameData 一致。 */
+/**
+ * 旧版格式串 `0` / `0.0...` / `0%` / `0.0...%`，与 gameData 一致。
+ *
+ * 格式串不匹配这套严格式时原样返回数值 —— 与旧实现
+ * （plugin/js/v2-character.js 的 formatPlaceholderValue）保持一致。
+ * 不要加「含 % 就乘 100」之类的宽松回退：数据里已是百分数的值会被重复放大。
+ */
 export function formatPlaceholderValue(value: number, format: string): string {
     if (typeof value !== 'number' || !Number.isFinite(value)) return String(value);
-    // 旧版严格格式：^0(?:\.(0+))?(%)?$
     const strictMatch = String(format ?? '').match(/^0(?:\.(0+))?(%)?$/);
-    if (strictMatch) {
-        const precision = strictMatch[1]?.length ?? 0;
-        const scaled = strictMatch[2] ? value * 100 : value;
-        return scaled.toFixed(precision) + (strictMatch[2] ?? '');
-    }
-    // 宽松回退（原 evaluatePlaceholder 逻辑）
-    if (format.includes('%')) return `${(value * 100).toFixed(1)}%`;
-    if (format.includes('.')) {
-        const precision = format.split('.')[1]?.length || 1;
-        return value.toFixed(precision);
-    }
-    if (format.includes('0')) return Math.round(value).toString();
-    return value.toString();
+    if (!strictMatch) return String(value);
+    const precision = strictMatch[1]?.length ?? 0;
+    const scaled = strictMatch[2] ? value * 100 : value;
+    return scaled.toFixed(precision) + (strictMatch[2] ?? '');
 }
 
-/** 把描述文本切成纯文本段与占位符段。 */
+/**
+ * 把描述文本切成纯文本段与占位符段。
+ *
+ * 先移除动态楼层段落 —— 旧实现的 replacePlaceholders 第一步就是
+ * removeDynamicFloorSegments，否则 `（每层 {floor:x}）` 会原样漏到界面上。
+ */
 export function splitPlaceholders(desc: string, valueMap: Record<string, number>): PlaceholderSegment[] {
+    const source = removeDynamicFloorSegments(desc);
     const segments: PlaceholderSegment[] = [];
     let offset = 0;
     const pattern = /\{([^}]+)\}/g;
-    for (const match of desc.matchAll(pattern)) {
+    for (const match of source.matchAll(pattern)) {
         const start = match.index ?? 0;
-        if (start > offset) segments.push({ kind: 'text', text: desc.slice(offset, start) });
+        if (start > offset) segments.push({ kind: 'text', text: source.slice(offset, start) });
         const parts = match[1]!.split(':');
         const evaluated = evaluatePlaceholder(parts[0] ?? '', parts[1] ? parts[1].trim() : '', valueMap);
         if (evaluated) segments.push(evaluated);
         else segments.push({ kind: 'text', text: match[0] });
         offset = start + match[0].length;
     }
-    if (offset < desc.length) segments.push({ kind: 'text', text: desc.slice(offset) });
+    if (offset < source.length) segments.push({ kind: 'text', text: source.slice(offset) });
     return segments;
 }
 
@@ -200,7 +202,12 @@ export function blackboardValueMap(blackboard: readonly { key?: string; value?: 
  *
  * 从 dataList 的 attachBuff/skillBbModifier/skillParamModifier/attrModifier 取值。
  * 取值优先级：attachBuff.blackboard[vi].value → (仅 vi==0) skillBbModifier.floatValue
- * → skillParamModifier.paramValue → attrModifier.attrValue → 0。
+ * → skillParamModifier.paramValue → attrModifier.attrValue。
+ *
+ * 与旧实现（plugin/js/v2-character.js 的 replaceTalentPlaceholders）对齐：
+ * dataList 为空、或某个占位符取不到值时保留 `{0,1}` 字面量，而不是显示 0 ——
+ * 否则界面上会出现带「原始值：0」提示的假数值。后备来源的 0 同样不算命中
+ * （旧版显式判 `!== 0`）。
  */
 export function splitTalentPlaceholders(
     desc: string,
@@ -211,12 +218,16 @@ export function splitTalentPlaceholders(
         attrModifier?: { attrValue?: unknown };
     }[]
 ): PlaceholderSegment[] {
+    const source = removeDynamicFloorSegments(desc);
+    if (!source.includes('{') || dataList.length === 0) {
+        return source ? [{ kind: 'text', text: source }] : [];
+    }
     const segments: PlaceholderSegment[] = [];
     const pattern = /\{(\d+),(\d+)(?::([^}]+))?\}/g;
     let offset = 0;
-    for (const match of desc.matchAll(pattern)) {
+    for (const match of source.matchAll(pattern)) {
         const start = match.index ?? 0;
-        if (start > offset) segments.push({ kind: 'text', text: desc.slice(offset, start) });
+        if (start > offset) segments.push({ kind: 'text', text: source.slice(offset, start) });
         const dataIdx = Number(match[1]);
         const valIdx = Number(match[2]);
         const format = match[3] ?? '';
@@ -229,21 +240,34 @@ export function splitTalentPlaceholders(
                 if (typeof v === 'number') finalValue = v;
             }
             if (finalValue === undefined && valIdx === 0) {
-                if (item.skillBbModifier?.floatValue) finalValue = item.skillBbModifier.floatValue;
-                else if (item.skillParamModifier?.paramValue !== undefined) finalValue = Number(item.skillParamModifier.paramValue);
-                else if (item.attrModifier?.attrValue !== undefined) finalValue = Number(item.attrModifier.attrValue);
+                // 0 视为「没有这个修饰」而非有效取值，与旧版一致
+                for (const candidate of [
+                    item.skillBbModifier?.floatValue,
+                    item.skillParamModifier?.paramValue,
+                    item.attrModifier?.attrValue
+                ]) {
+                    if (candidate === undefined) continue;
+                    const number = Number(candidate);
+                    if (Number.isFinite(number) && number !== 0) {
+                        finalValue = number;
+                        break;
+                    }
+                }
             }
         }
-        const value = finalValue ?? 0;
-        segments.push({
-            kind: 'value',
-            text: '',
-            display: formatPlaceholderValue(value, format),
-            details: { rawValue: finalValue ?? 0, value }
-        });
+        if (finalValue === undefined) {
+            segments.push({ kind: 'text', text: match[0] });
+        } else {
+            segments.push({
+                kind: 'value',
+                text: '',
+                display: formatPlaceholderValue(finalValue, format),
+                details: { rawValue: finalValue, value: finalValue }
+            });
+        }
         offset = start + match[0].length;
     }
-    if (offset < desc.length) segments.push({ kind: 'text', text: desc.slice(offset) });
+    if (offset < source.length) segments.push({ kind: 'text', text: source.slice(offset) });
     return segments;
 }
 

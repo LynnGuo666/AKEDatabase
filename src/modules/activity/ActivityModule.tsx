@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Card, Chip, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { formatDateOnly } from '../../lib/time';
@@ -310,7 +311,7 @@ export function ActivityModule() {
                 />
             }
             listTitle={t('modules.activity.select', undefined, '请选择活动')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

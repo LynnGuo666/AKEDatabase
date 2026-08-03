@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button, Chip, Skeleton, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Button, Skeleton, Spinner } from '@heroui/react';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
 import { RichText } from '../../lib/richtext';
@@ -188,7 +189,7 @@ export function CcModule() {
                 />
             }
             listTitle={t('modules.cc.select', undefined, '请选择赛季')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

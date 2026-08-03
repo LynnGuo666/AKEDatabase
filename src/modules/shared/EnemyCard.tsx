@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Card, Chip } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';

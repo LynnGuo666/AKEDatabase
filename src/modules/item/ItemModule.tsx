@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Card, Chip, Skeleton, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
@@ -70,7 +71,7 @@ function ItemDetailView({ item, detail }: { item: ItemSummary; detail: ItemDetai
                     src={client.dataSource.resolveImageUrl(item.icon)}
                 />
                 <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-2xl font-semibold">{detail.description ? item.name : detail.description || item.name}</h2>
+                    <h2 className="truncate text-2xl font-semibold">{item.name}</h2>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                         {item.rarity ? <Chip size="sm"><RarityLabel rarity={item.rarity} /></Chip> : null}
                         {item.typeName ? <Chip size="sm" variant="secondary">{item.typeName}</Chip> : null}
@@ -314,7 +315,7 @@ export function ItemModule() {
                 />
             }
             listTitle={t('modules.item.select', undefined, '请选择物品')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

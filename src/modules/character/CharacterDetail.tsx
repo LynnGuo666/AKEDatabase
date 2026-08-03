@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Card, Chip, Skeleton } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, Skeleton } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps, type GameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -7,7 +8,7 @@ import { parseLevelList, useSettings } from '../../settings/context';
 import { RarityLabel } from '../../ui/RarityLabel';
 import { RichText } from '../../lib/richtext';
 import { DetailSection } from '../shared/DetailSection';
-import { PlaceholderText, TalentPlaceholderText } from '../shared/placeholders';
+import { PlaceholderText } from '../shared/placeholders';
 import { CostItemList } from '../shared/CostItemList';
 import { SkillLevelTable } from '../shared/SkillLevelTable';
 import { VersionDiff } from '../shared/versionDiff';
@@ -86,7 +87,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                                 <p className="text-sm font-medium">{talent.name}</p>
                                 {talent.description ? (
                                     <p className="mt-1 text-sm whitespace-pre-wrap">
-                                        <TalentPlaceholderText desc={talent.description} dataList={[]} />
+                                        <PlaceholderText desc={talent.description} valueMap={talent.valueMap} />
                                     </p>
                                 ) : null}
                                 {talent.requiredItem.length > 0 ? (

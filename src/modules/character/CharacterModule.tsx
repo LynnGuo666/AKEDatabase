@@ -103,7 +103,7 @@ export function CharacterModule() {
                 />
             }
             listTitle={t('modules.character.select', undefined, '请选择角色')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

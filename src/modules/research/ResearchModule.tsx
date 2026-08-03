@@ -117,7 +117,7 @@ export function ResearchModule() {
             detail={<DocContent doc={active} />}
             list={list}
             listTitle={t('modules.research.select', undefined, '请选择文档')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

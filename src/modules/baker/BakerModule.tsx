@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Chip, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Spinner } from '@heroui/react';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
 import { text } from '../../data/TableStore';
@@ -182,7 +183,7 @@ export function BakerModule() {
                 />
             }
             listTitle={t('modules.baker.select', undefined, '请选择联系人')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

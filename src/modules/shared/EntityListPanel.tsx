@@ -1,6 +1,5 @@
 import {
     Avatar,
-    Chip,
     Label,
     ListBox,
     ListLayout,
@@ -16,6 +15,7 @@ import type { ReactNode } from 'react';
 import type { Selection } from 'react-aria-components';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
+import { Chip } from '../../ui/Chip';
 import type { FacetOption, FacetOptions, ListFilters } from './useListFilters';
 
 /** 列表项的通用形状；各模块把自己的数据映射成这个结构。 */

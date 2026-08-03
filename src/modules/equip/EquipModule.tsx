@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Card, Chip, Skeleton, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -262,7 +263,7 @@ export function EquipModule() {
                 />
             }
             listTitle={t('modules.equip.select', undefined, '选择装备套组')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

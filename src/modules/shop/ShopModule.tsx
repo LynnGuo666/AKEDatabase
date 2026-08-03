@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Card, Chip, Separator, Skeleton, Spinner, Tabs } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, Separator, Skeleton, Spinner, Tabs } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
@@ -257,7 +258,7 @@ export function ShopModule() {
                 />
             }
             listTitle={t('modules.shop.select', undefined, '请选择商店')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

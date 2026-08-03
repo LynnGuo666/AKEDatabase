@@ -3,3 +3,16 @@
 
 /* HeroUI v3 样式与默认主题 —— 必须在 Tailwind 之后 */
 @import '@heroui/styles';
+
+/*
+ * Card 在深色主题下的边界。
+ *
+ * HeroUI 的 .card 只靠 shadow-surface 区分层次，而深色主题把
+ * --surface-shadow 设成了全透明（themes/default/variables.css），
+ * 于是卡片在深色下完全没有边界。补一道细边框而不是加阴影 ——
+ * 深色界面里阴影几乎不可见，边框才能划出层次。
+ */
+.dark .card:not(.card--transparent),
+[data-theme='dark'] .card:not(.card--transparent) {
+    border: 1px solid var(--border);
+}

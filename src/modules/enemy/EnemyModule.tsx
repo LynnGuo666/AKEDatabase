@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Card, Chip, Skeleton, Spinner, Tooltip } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, Skeleton, Spinner, Tooltip } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -465,7 +466,7 @@ export function EnemyModule() {
                 />
             }
             listTitle={t('modules.enemy.select', undefined, '请选择敌人')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }

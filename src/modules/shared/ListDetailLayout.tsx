@@ -15,22 +15,32 @@ export function ListDetailLayout({
     list,
     detail,
     listTitle,
-    hasSelection
+    selectionId
 }: {
     list: ReactNode;
     detail: ReactNode;
     listTitle: string;
-    /** 是否已选中条目（移动端用于决定显示列表还是详情）。 */
-    hasSelection?: boolean;
+    /**
+     * 当前选中条目的标识（通常是 route.id）。
+     * 移动端用它决定显示列表还是详情 —— 用标识而不是布尔值，
+     * 这样「从 A 返回列表再点 B」也能识别为新的选择并切到详情。
+     */
+    selectionId?: string | null;
 }) {
     const { t } = useI18n();
-    const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
+    // 移动端视图由选中项派生，再叠加用户手动返回列表的意图。
+    // 不在渲染期 setState —— 那会多跑一轮渲染，且一旦选中就再也回不到列表
+    // （每次返回都被立刻拽回详情）。
+    const [browsingList, setBrowsingList] = useState(false);
+    const [lastSelection, setLastSelection] = useState(selectionId);
 
-    // 选中条目时移动端自动切到详情视图
-    if (hasSelection && mobileView === 'list') {
-        // 用 setTimeout 避免 render 中 setState 警告
-        queueMicrotask(() => setMobileView('detail'));
+    // 选中项变化说明用户点了新条目，取消「正在浏览列表」
+    if (selectionId !== lastSelection) {
+        setLastSelection(selectionId);
+        if (browsingList) setBrowsingList(false);
     }
+
+    const showDetail = Boolean(selectionId) && !browsingList;
 
     return (
         <div className="flex h-full min-h-0 flex-col">
@@ -49,16 +59,10 @@ export function ListDetailLayout({
 
             {/* 移动端：列表/详情切换 */}
             <div className="flex h-full min-h-0 flex-col lg:hidden">
-                {mobileView === 'list' ? (
-                    <section className="h-full overflow-y-auto">{list}</section>
-                ) : (
+                {showDetail ? (
                     <section className="flex h-full flex-col">
                         <div className="flex items-center gap-2 border-b border-border p-2">
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => setMobileView('list')}
-                            >
+                            <Button size="sm" variant="ghost" onPress={() => setBrowsingList(true)}>
                                 ← {t('common.back', undefined, '返回')}
                             </Button>
                             <span className="truncate text-sm text-muted">{listTitle}</span>
@@ -67,6 +71,8 @@ export function ListDetailLayout({
                             <div className="p-4">{detail}</div>
                         </section>
                     </section>
+                ) : (
+                    <section className="h-full overflow-y-auto">{list}</section>
                 )}
             </div>
         </div>

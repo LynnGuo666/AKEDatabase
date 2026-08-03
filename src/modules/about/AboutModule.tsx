@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Card, Chip, ScrollShadow, Separator, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Card, ScrollShadow, Separator, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { RarityLabel } from '../../ui/RarityLabel';

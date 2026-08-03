@@ -1,4 +1,4 @@
-import { Chip } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { RichText } from '../../lib/richtext';

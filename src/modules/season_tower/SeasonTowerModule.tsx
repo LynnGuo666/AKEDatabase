@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Chip, Skeleton, Spinner } from '@heroui/react';
+import { Chip } from '../../ui/Chip';
+import { Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
@@ -117,7 +118,7 @@ export function SeasonTowerModule() {
                 />
             }
             listTitle={t('modules.season_tower.select', undefined, '请选择赛季')}
-            hasSelection={Boolean(route.id)}
+            selectionId={route.id}
         />
     );
 }
