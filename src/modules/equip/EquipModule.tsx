@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Chip, Skeleton, Spinner } from '@heroui/react';
+import { Card, Chip, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -49,8 +49,8 @@ function EquipCard({ equip, maps }: { equip: EquipDetail; maps: ReturnType<typeo
     const client = useDataClient();
 
     return (
-        <div className="rounded-medium border border-border p-3">
-            <div className="flex items-center gap-3">
+        <Card variant="secondary">
+            <Card.Header className="flex-row items-center gap-3">
                 <img
                     alt=""
                     className="size-12 shrink-0 rounded-medium bg-surface-secondary object-contain"
@@ -59,25 +59,25 @@ function EquipCard({ equip, maps }: { equip: EquipDetail; maps: ReturnType<typeo
                     src={client.dataSource.resolveImageUrl(equip.icon)}
                 />
                 <div className="min-w-0">
-                    <p className="truncate text-base font-medium">{equip.name}</p>
-                    <p className="text-xs text-muted">
+                    <Card.Title className="truncate text-base">{equip.name}</Card.Title>
+                    <Card.Description className="text-xs">
                         {[
                             partName(equip.partType),
                             equip.rarity ? rarityText(equip.rarity) : '',
                             equip.minWearLevel ? `Lv.${equip.minWearLevel}` : ''
                         ].filter(Boolean).join(' · ')}
-                    </p>
+                    </Card.Description>
                 </div>
-            </div>
-            <div className="mt-2 space-y-1 text-sm">
+            </Card.Header>
+            <Card.Content className="space-y-1 text-sm">
                 {equip.baseModifier ? (
                     <p className="font-medium">{formatModifier(equip.baseModifier, maps, (type: number) => t('modules.equip.attributeFallback', { type }, `属性${type}`))}</p>
                 ) : null}
                 {equip.modifiers.map((modifier, index) => (
                     <ModifierRow key={index} modifier={modifier} maps={maps} showEnhanced={Boolean(modifier.enhancedAttrValues?.length)} />
                 ))}
-            </div>
-        </div>
+            </Card.Content>
+        </Card>
     );
 }
 

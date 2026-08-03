@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Chip, Skeleton } from '@heroui/react';
+import { Card, Chip, Skeleton } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps, type GameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -82,7 +82,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                 <DetailSection title={t('modules.character.sections.talents', undefined, '天赋')}>
                     <div className="space-y-3">
                         {talents.map((talent, index) => (
-                            <div key={index} className="rounded-medium border border-border p-3">
+                            <Card key={index} variant="secondary"><Card.Content className="space-y-1">
                                 <p className="text-sm font-medium">{talent.name}</p>
                                 {talent.description ? (
                                     <p className="mt-1 text-sm whitespace-pre-wrap">
@@ -94,7 +94,8 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                                         <CostItemList items={talent.requiredItem} itemTable={detail.costItems as never} iconPath={(id, iconId) => `/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${iconId ?? id}.png`} />
                                     </div>
                                 ) : null}
-                            </div>
+                            </Card.Content>
+                            </Card>
                         ))}
                     </div>
                 </DetailSection>
@@ -104,7 +105,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                 <DetailSection title={t('modules.character.sections.potentials', undefined, '潜能')}>
                     <div className="space-y-3">
                         {potentials.map((potential, index) => (
-                            <div key={index} className="rounded-medium border border-border p-3">
+                            <Card key={index} variant="secondary"><Card.Content className="space-y-1">
                                 <p className="text-sm font-medium">{potential.name}</p>
                                 {potential.description ? (
                                     <p className="mt-1 text-sm whitespace-pre-wrap">
@@ -116,7 +117,8 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                                         <CostItemList items={potential.requiredItem} itemTable={detail.costItems as never} iconPath={(id, iconId) => `/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${iconId ?? id}.png`} />
                                     </div>
                                 ) : null}
-                            </div>
+                            </Card.Content>
+                            </Card>
                         ))}
                     </div>
                 </DetailSection>
@@ -126,13 +128,14 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                 <DetailSection title={t('modules.character.sections.attributeNodes', undefined, '属性节点')}>
                     <div className="grid gap-2 sm:grid-cols-2">
                         {attributeNodes.map((node, index) => (
-                            <div key={index} className="rounded-medium border border-border p-3">
+                            <Card key={index} variant="secondary"><Card.Content className="space-y-1">
                                 {node.title ? <p className="text-sm font-medium">{node.title}</p> : null}
                                 {node.description ? <p className="text-xs text-muted">{node.description}</p> : null}
                                 <div className="mt-1 space-y-0.5 text-sm">
                                     {node.modifiers.map((mod, i) => <p key={i}>{mod}</p>)}
                                 </div>
-                            </div>
+                            </Card.Content>
+                            </Card>
                         ))}
                     </div>
                 </DetailSection>
@@ -177,7 +180,7 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                 <DetailSection title={t('modules.character.sections.spaceshipSkills', undefined, '后勤技能')}>
                     <div className="space-y-3">
                         {spaceshipSkills.map((skill, index) => (
-                            <div key={index} className="rounded-medium border border-border p-3">
+                            <Card key={index} variant="secondary"><Card.Content className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     {skill.icon ? <img alt="" loading="lazy" decoding="async" className="size-6 rounded object-contain" src={client.dataSource.resolveImageUrl(skill.icon)} onError={e => { e.currentTarget.style.display = 'none'; }} /> : null}
                                     <span className="text-sm font-medium">{skill.talentName}</span>
@@ -191,7 +194,8 @@ function CharacterDetailView({ character, data }: { character: CharacterSummary;
                                         </div>
                                     ))}
                                 </div>
-                            </div>
+                            </Card.Content>
+                            </Card>
                         ))}
                     </div>
                 </DetailSection>

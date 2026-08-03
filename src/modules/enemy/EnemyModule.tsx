@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Chip, Skeleton, Spinner, Tooltip } from '@heroui/react';
+import { Card, Chip, Skeleton, Spinner, Tooltip } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -87,7 +87,7 @@ function VariantCard({
     const variantId = showHidden && variant.enemyId ? variant.enemyId : t('modules.enemy.variantFallback', { number: index + 1 }, `变种 ${index + 1}`);
 
     return (
-        <div className="rounded-medium border border-border p-3">
+        <Card variant="secondary"><Card.Content>
             <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium">{variantId}</span>
                 {!variant.isBase ? (
@@ -221,7 +221,8 @@ function VariantCard({
                     ) : null}
                 </>
             ) : null}
-        </div>
+        </Card.Content>
+        </Card>
     );
 }
 

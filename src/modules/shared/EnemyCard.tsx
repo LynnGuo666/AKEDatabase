@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Chip } from '@heroui/react';
+import { Card, Chip } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -70,7 +70,7 @@ export function EnemyCard({
     const iconUrl = icon ? client.dataSource.resolveImageUrl(icon) : null;
 
     return (
-        <div className="rounded-medium border border-border p-3">
+        <Card variant="secondary"><Card.Content>
             <div className="flex items-start gap-3">
                 {iconUrl ? (
                     <img
@@ -152,7 +152,8 @@ export function EnemyCard({
                     ))}
                 </div>
             ) : null}
-        </div>
+        </Card.Content>
+        </Card>
     );
 }
 

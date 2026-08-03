@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Chip, Skeleton, Spinner } from '@heroui/react';
+import { Button, Card, Chip, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { text } from '../../data/TableStore';
 import { useI18n } from '../../i18n/context';
@@ -154,49 +154,53 @@ function WeaponDetailView({ weapon, detail }: { weapon: WeaponSummary; detail: W
                             const level = Number(row.breakthroughShowLv ?? 0);
                             const gold = Number(row.breakthroughGold ?? 0);
                             return (
-                                <div key={index} className="rounded-medium border border-border p-3">
-                                    <p className="mb-2 text-sm font-medium">
-                                        {t('modules.weapon.breakthroughLevel', { level: level === 0 ? t('modules.weapon.initial', undefined, '初始') : level }, `突破 ${level}`)}
-                                    </p>
-                                    {gold > 0 ? (
-                                        <div className="flex items-center gap-2 py-0.5 text-sm">
-                                            <span className="text-muted">{t('modules.weapon.gold', undefined, '金币')}</span>
-                                            <span>{gold.toLocaleString()}</span>
-                                        </div>
-                                    ) : null}
-                                                    {(row.breakItemList ?? []).map((item, itemIndex) =>
-                                                        Number(item.count ?? 0) <= 0 ? null : (
-                                                            <div key={itemIndex} className="flex items-center gap-2 py-0.5 text-sm">
-                                                                <img
-                                                                    alt="" loading="lazy" decoding="async"
-                                                                    className="size-5 rounded object-contain"
-                                                                    src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${detail.items[String(item.id ?? '')]?.iconId ?? item.id}.png`)}
-                                                                    onError={event => {
-                                                                        event.currentTarget.style.display = 'none';
-                                                                    }}
-                                                                />
-                                                                <span className="min-w-0 flex-1 truncate">
-                                                                    {text(detail.items[String(item.id ?? '')]?.name, String(item.id))}
-                                                                </span>
-                                                                <span>×{item.count}</span>
-                                                            </div>
-                                                        )
-                                                    )}
-                                    {(row.skillLevelBounds ?? []).some(bound => Number(bound.upperBound ?? 0) > 0) ? (
-                                        <div className="mt-1.5 space-y-0.5 text-xs text-muted">
-                                            {(row.skillLevelBounds ?? []).map((bound, boundIndex) => {
-                                                const lower = Number(bound.lowerBound ?? 0);
-                                                const upper = Number(bound.upperBound ?? 0);
-                                                if (upper <= 0) return null;
-                                                return (
-                                                    <div key={boundIndex}>
-                                                        {t('modules.weapon.skillLevelBounds', { skill: boundIndex + 1, lower, upper }, `技能${boundIndex + 1}：${lower}-${upper}`)}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : null}
-                                </div>
+                                <Card key={index} variant="secondary">
+                                    <Card.Header>
+                                        <Card.Title className="text-sm">
+                                            {t('modules.weapon.breakthroughLevel', { level: level === 0 ? t('modules.weapon.initial', undefined, '初始') : level }, `突破 ${level}`)}
+                                        </Card.Title>
+                                    </Card.Header>
+                                    <Card.Content className="space-y-0.5">
+                                        {gold > 0 ? (
+                                            <div className="flex items-center gap-2 py-0.5 text-sm">
+                                                <span className="text-muted">{t('modules.weapon.gold', undefined, '金币')}</span>
+                                                <span>{gold.toLocaleString()}</span>
+                                            </div>
+                                        ) : null}
+                                                        {(row.breakItemList ?? []).map((item, itemIndex) =>
+                                                            Number(item.count ?? 0) <= 0 ? null : (
+                                                                <div key={itemIndex} className="flex items-center gap-2 py-0.5 text-sm">
+                                                                    <img
+                                                                        alt="" loading="lazy" decoding="async"
+                                                                        className="size-5 rounded object-contain"
+                                                                        src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${detail.items[String(item.id ?? '')]?.iconId ?? item.id}.png`)}
+                                                                        onError={event => {
+                                                                            event.currentTarget.style.display = 'none';
+                                                                        }}
+                                                                    />
+                                                                    <span className="min-w-0 flex-1 truncate">
+                                                                        {text(detail.items[String(item.id ?? '')]?.name, String(item.id))}
+                                                                    </span>
+                                                                    <span>×{item.count}</span>
+                                                                </div>
+                                                            )
+                                                        )}
+                                        {(row.skillLevelBounds ?? []).some(bound => Number(bound.upperBound ?? 0) > 0) ? (
+                                            <div className="mt-1.5 space-y-0.5 text-xs text-muted">
+                                                {(row.skillLevelBounds ?? []).map((bound, boundIndex) => {
+                                                    const lower = Number(bound.lowerBound ?? 0);
+                                                    const upper = Number(bound.upperBound ?? 0);
+                                                    if (upper <= 0) return null;
+                                                    return (
+                                                        <div key={boundIndex}>
+                                                            {t('modules.weapon.skillLevelBounds', { skill: boundIndex + 1, lower, upper }, `技能${boundIndex + 1}：${lower}-${upper}`)}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : null}
+                                    </Card.Content>
+                                </Card>
                             );
                         })}
                     </div>
@@ -207,10 +211,13 @@ function WeaponDetailView({ weapon, detail }: { weapon: WeaponSummary; detail: W
                 <DetailSection title={t('modules.weapon.sections.potentials', undefined, '潜能')}>
                     <div className="grid gap-2 sm:grid-cols-2">
                         {talents.list.map((row, index) => (
-                            <div key={index} className="rounded-medium border border-border p-3">
-                                <p className="mb-1.5 text-sm font-medium">
-                                    {t('modules.weapon.potentialLevel', { level: Number(row.talentLv ?? 0) }, `潜能 ${row.talentLv ?? ''}`)}
-                                </p>
+                            <Card key={index} variant="secondary">
+                                <Card.Header>
+                                    <Card.Title className="text-sm">
+                                        {t('modules.weapon.potentialLevel', { level: Number(row.talentLv ?? 0) }, `潜能 ${row.talentLv ?? ''}`)}
+                                    </Card.Title>
+                                </Card.Header>
+                                <Card.Content className="space-y-0.5">
                                 {(row.skillLevelExtraBounds ?? []).some(bound => Number(bound.upperBound ?? 0) > 0) ? (
                                     <div className="space-y-0.5 text-sm text-muted">
                                         {(row.skillLevelExtraBounds ?? []).map((bound, boundIndex) => {
@@ -226,7 +233,8 @@ function WeaponDetailView({ weapon, detail }: { weapon: WeaponSummary; detail: W
                                 ) : (
                                     <p className="text-sm text-muted">{t('modules.weapon.noExtraEffect', undefined, '无额外效果')}</p>
                                 )}
-                            </div>
+                                </Card.Content>
+                            </Card>
                         ))}
                     </div>
                 </DetailSection>

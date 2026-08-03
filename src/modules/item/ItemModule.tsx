@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Chip, Skeleton, Spinner } from '@heroui/react';
+import { Card, Chip, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { useRouter } from '../../router/context';
@@ -23,9 +23,11 @@ function CraftRecipeCard({ recipe, isOutgoing }: { recipe: CraftRecipe; isOutgoi
         : `${recipe.kind} · 来源`;
 
     return (
-        <div className="rounded-medium border border-border p-3">
-            <p className="mb-2 text-sm font-medium">{title}</p>
-            <div className="space-y-0.5">
+        <Card variant="secondary">
+            <Card.Header>
+                <Card.Title className="text-sm">{title}</Card.Title>
+            </Card.Header>
+            <Card.Content className="space-y-0.5">
                 {items.map((item, index) => (
                     <div key={`${item.id}-${index}`} className="flex items-center gap-2 text-sm">
                         <img
@@ -42,11 +44,13 @@ function CraftRecipeCard({ recipe, isOutgoing }: { recipe: CraftRecipe; isOutgoi
                         <span className="shrink-0 tabular-nums">×{item.count}</span>
                     </div>
                 ))}
-            </div>
+            </Card.Content>
             {recipe.durationMs > 0 ? (
-                <p className="mt-1 text-xs text-muted">耗时 {(recipe.durationMs / 1000).toFixed(0)}s</p>
+                <Card.Footer className="text-xs text-muted">
+                    耗时 {(recipe.durationMs / 1000).toFixed(0)}s
+                </Card.Footer>
             ) : null}
-        </div>
+        </Card>
     );
 }
 
