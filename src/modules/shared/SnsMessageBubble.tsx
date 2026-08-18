@@ -1,3 +1,4 @@
+import { Button } from '@heroui/react';
 import { Chip } from '../../ui/Chip';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
@@ -189,18 +190,15 @@ export function DialogChoiceButtons({
     return (
         <div className="flex flex-col gap-1.5 py-1">
             {options.map(option => (
-                <button
+                <Button
                     key={option.id}
-                    type="button"
-                    onClick={() => onSelect(option.id)}
-                    className={`rounded-medium border px-3 py-1.5 text-left text-sm transition-colors ${
-                        option.id === selectedId
-                            ? 'border-accent bg-accent/10 text-accent'
-                            : 'border-border hover:bg-surface-hover'
-                    }`}
+                    variant={option.id === selectedId ? 'primary' : 'tertiary'}
+                    fullWidth
+                    className="justify-start text-left text-sm"
+                    onPress={() => onSelect(option.id)}
                 >
                     {option.text}
-                </button>
+                </Button>
             ))}
         </div>
     );

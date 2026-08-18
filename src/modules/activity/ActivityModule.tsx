@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Chip } from '../../ui/Chip';
-import { Card, Spinner } from '@heroui/react';
+import { Card, Skeleton, Spinner } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useI18n } from '../../i18n/context';
 import { formatDateOnly } from '../../lib/time';
@@ -211,8 +211,8 @@ function ActivityDetail({ activity }: { activity: ActivitySummary | null }) {
                     </div>
                 </header>
                 <div className="space-y-3">
-                    <div className="h-6 w-40 animate-pulse rounded-medium bg-surface-secondary" />
-                    <div className="h-24 w-full animate-pulse rounded-medium bg-surface-secondary" />
+                    <Skeleton className="h-6 w-40 rounded-medium" />
+                    <Skeleton className="h-24 w-full rounded-medium" />
                 </div>
             </div>
         );

@@ -5,6 +5,23 @@
 @import '@heroui/styles';
 
 /*
+ * 全屏应用的高度锚点。
+ *
+ * 列表-详情布局靠 `h-full`（height:100%）逐层把详情区钉到视口内、让它在
+ * 自己的容器里滚动，而不是把整个页面撑开。这条链要求 html/body/#root 都有
+ * 明确高度 —— 否则最外层的 h-full 落空，详情内容会把整页顶到数千像素，
+ * 页面「无限滚长」。
+ *
+ * 旧版各主题 CSS（light/dark/yellow）都给了 body 100vh；Tailwind v4 的 preflight
+ * 不自动设这条规则，重建时必须在此补回。
+ */
+html,
+body,
+#root {
+    height: 100%;
+}
+
+/*
  * Card 在深色主题下的边界。
  *
  * HeroUI 的 .card 只靠 shadow-surface 区分层次，而深色主题把

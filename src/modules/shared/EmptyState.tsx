@@ -1,4 +1,4 @@
-import { Spinner } from '@heroui/react';
+import { Skeleton, Spinner } from '@heroui/react';
 import type { ReactNode } from 'react';
 
 /**
@@ -55,12 +55,9 @@ export function ErrorState({ message }: { message: string }) {
 export function DetailSkeleton({ rows = 2 }: { rows?: number }) {
     return (
         <div className="space-y-3">
-            <div className="h-6 w-40 animate-pulse rounded-medium bg-surface-secondary" />
+            <Skeleton className="h-6 w-40 rounded-medium" />
             {Array.from({ length: rows }, (_, index) => (
-                <div
-                    key={index}
-                    className="h-24 w-full animate-pulse rounded-medium bg-surface-secondary"
-                />
+                <Skeleton key={index} className="h-24 w-full rounded-medium" />
             ))}
         </div>
     );

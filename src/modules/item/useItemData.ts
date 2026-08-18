@@ -172,6 +172,7 @@ export interface ItemDetailData {
     };
     craftRecipes: CraftRecipe[];
     obtainWays: { id: string; icon: string; description: string }[];
+    itemTable: Table<ItemRow>;
     baseline: ItemDetailData | null;
     baseVersion: string | null;
 }
@@ -264,6 +265,7 @@ async function loadItemDetail(
         equipEffect,
         craftRecipes,
         obtainWays,
+        itemTable,
         baseline: null,
         baseVersion: null
     };
@@ -275,11 +277,12 @@ async function loadCraftRecipes(
     itemId: string,
     version?: Parameters<ReturnType<typeof useTables>['table']>[1]
 ): Promise<CraftRecipe[]> {
-    const [factoryMachine, factoryManual, factoryHub, equipFormula, growCabin, seedFormula, spaceshipMfg] = await Promise.all([
+    const [factoryMachine, factoryManual, factoryHub, equipFormula, equipFormulaChain, growCabin, seedFormula, spaceshipMfg] = await Promise.all([
         tables.table<TableRow>('FactoryMachineCraftTable', version).catch(() => ({})),
         tables.table<TableRow>('FactoryManualCraftTable', version).catch(() => ({})),
         tables.table<TableRow>('FactoryHubCraftTable', version).catch(() => ({})),
         tables.table<TableRow>('EquipFormulaTable', version).catch(() => ({})),
+        tables.table<TableRow>('EquipFormulaChainTable', version).catch(() => ({})),
         tables.table<TableRow>('SpaceshipGrowCabinFormulaTable', version).catch(() => ({})),
         tables.table<TableRow>('SpaceshipGrowCabinSeedFormulaTable', version).catch(() => ({})),
         tables.table<TableRow>('SpaceshipManufactureFormulaTable', version).catch(() => ({}))
@@ -318,13 +321,18 @@ async function loadCraftRecipes(
         }
     }
 
-    // 装备制造
+    // 装备制造：EquipFormulaTable 只给产出，材料在 EquipFormulaChainTable（按 formula.level → chain[level]）
     for (const [id, row] of Object.entries(equipFormula)) {
         const outcomeEquipId = String(row.outcomeEquipId ?? '');
         if (outcomeEquipId !== itemId) continue;
-        const costItemIds = (row.costItemId as string[] | undefined) ?? [];
-        const costItemNums = (row.costItemNum as number[] | undefined) ?? [];
-        addRecipe(id, '装备制造', '', costItemIds.map((id, i) => ({ id, count: costItemNums[i] ?? 0 })), [{ id: outcomeEquipId, count: 1 }]);
+        const level = String(row.level ?? '');
+        const chainRow = (equipFormulaChain as Record<string, { chainList?: { costItemId?: string[]; costItemNum?: number[]; isDefault?: boolean }[] }>)[level];
+        const chains = chainRow?.chainList ?? [];
+        // 优先默认链，缺失时退回第一条
+        const chain = chains.find(c => c.isDefault) ?? chains[0];
+        const costItemIds = chain?.costItemId ?? [];
+        const costItemNums = chain?.costItemNum ?? [];
+        addRecipe(id, '装备制造', '', costItemIds.map((cid, i) => ({ id: String(cid ?? ''), count: Number(costItemNums[i] ?? 0) })), [{ id: outcomeEquipId, count: 1 }]);
     }
 
     // 培养舱种植

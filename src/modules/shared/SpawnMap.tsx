@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { useI18n } from '../../i18n/context';
 import { GROUP_MODE_LABELS, collectSpawnPositions, computeMapBounds, coordToPercent, type ParsedWave, type SpawnEntry } from './spawnerConfig';
 
@@ -47,23 +48,19 @@ export function SpawnMap({ waves }: { waves: ParsedWave[] }) {
     return (
         <div className="space-y-2">
             {waves.length > 1 ? (
-                <div className="flex flex-wrap gap-1">
+                <ToggleButtonGroup
+                    className="flex flex-wrap gap-1"
+                    selectionMode="single"
+                    selectedKeys={[String(activeWave)]}
+                    onSelectionChange={keys => setActiveWave(Number([...keys][0]))}
+                >
                     {waves.map((w, index) => (
-                        <button
-                            key={w.waveId}
-                            type="button"
-                            onClick={() => setActiveWave(index)}
-                            className={`rounded-medium px-2.5 py-1 text-xs transition-colors ${
-                                index === activeWave
-                                    ? 'bg-accent text-accent-foreground'
-                                    : 'bg-surface-secondary hover:bg-surface-hover'
-                            }`}
-                        >
+                        <ToggleButton key={w.waveId} id={String(index)} size="sm">
                             {t('modules.shared.wave', { n: index + 1 }, `第 ${index + 1} 波`)}
                             {w.repeatable ? ' ↻' : ''}
-                        </button>
+                        </ToggleButton>
                     ))}
-                </div>
+                </ToggleButtonGroup>
             ) : null}
 
             <div className="flex flex-wrap gap-1.5 text-xs text-muted">

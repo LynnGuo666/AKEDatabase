@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Chip } from '../../ui/Chip';
-import { Card, Skeleton, Spinner, Tooltip } from '@heroui/react';
+import { Button, Card, Skeleton, Spinner, Tooltip } from '@heroui/react';
 import { useDataClient } from '../../data/context';
 import { useGameMaps } from '../../data/useGameMaps';
 import { useI18n } from '../../i18n/context';
@@ -211,14 +211,16 @@ function VariantCard({
                         </table>
                     </div>
                     {levelSettingsEnabled && enemyLevels.length > 0 && allRows.length > visibleRows.length ? (
-                        <button
-                            className="mt-1.5 text-xs text-accent hover:underline"
-                            onClick={() => setShowAll(prev => !prev)}
+                        <Button
+                            className="mt-1.5"
+                            variant="ghost"
+                            size="sm"
+                            onPress={() => setShowAll(prev => !prev)}
                         >
                             {showAll
                                 ? t('common.collapseExtraLevels', undefined, '收起多余等级')
                                 : t('common.expandAllLevels', undefined, '展开所有等级')}
-                        </button>
+                        </Button>
                     ) : null}
                 </>
             ) : null}

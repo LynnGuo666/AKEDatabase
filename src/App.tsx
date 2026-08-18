@@ -99,17 +99,16 @@ function Shell() {
         <div className="flex h-full">
             {/* 桌面侧栏 */}
             <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
-                <button
-                    className="flex items-center gap-2 px-5 py-6 text-left text-xl font-semibold transition-colors hover:bg-surface-hover"
-                    title={t('nav.home', undefined, '返回起始页')}
-                    type="button"
-                    onClick={goHome}
+                <Button
+                    variant="ghost"
+                    onPress={goHome}
+                    className="flex items-center gap-2 px-5 py-6 text-xl font-semibold"
                 >
                     AKEData
                     <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-normal text-accent-foreground">
                         Wiki
                     </span>
-                </button>
+                </Button>
                 <Separator />
                 <ModuleList activeId={route.plugin} modules={visibleModules} onSelect={handleSelect} />
                 <Separator />

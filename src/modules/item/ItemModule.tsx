@@ -13,10 +13,11 @@ import { PlaceholderText } from '../shared/placeholders';
 import { ChangeBadge, VersionDiff } from '../shared/versionDiff';
 import { filterItems, useFacetOptions, useListFilters, type FacetDefinition } from '../shared/useListFilters';
 import { useItemDetail, useItemList, type CraftRecipe, type ItemDetailData, type ItemSummary } from './useItemData';
+import { text } from '../../data/TableStore';
 
 const FACET_KEYS = ['rarity', 'type'] as const;
 
-function CraftRecipeCard({ recipe, isOutgoing }: { recipe: CraftRecipe; isOutgoing: boolean }) {
+function CraftRecipeCard({ recipe, isOutgoing, itemTable }: { recipe: CraftRecipe; isOutgoing: boolean; itemTable: ItemDetailData['itemTable'] }) {
     const client = useDataClient();
     const items = recipe[isOutgoing ? 'inputs' : 'outputs'];
     const title = isOutgoing
@@ -29,22 +30,25 @@ function CraftRecipeCard({ recipe, isOutgoing }: { recipe: CraftRecipe; isOutgoi
                 <Card.Title className="text-sm">{title}</Card.Title>
             </Card.Header>
             <Card.Content className="space-y-0.5">
-                {items.map((item, index) => (
-                    <div key={`${item.id}-${index}`} className="flex items-center gap-2 text-sm">
-                        <img
-                            alt=""
-                            className="size-5 rounded object-contain"
-                            decoding="async"
-                            loading="lazy"
-                            src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${item.id}.png`)}
-                            onError={event => {
-                                event.currentTarget.style.display = 'none';
-                            }}
-                        />
-                        <span className="min-w-0 flex-1 truncate">{item.id}</span>
-                        <span className="shrink-0 tabular-nums">×{item.count}</span>
-                    </div>
-                ))}
+                {items.map((item, index) => {
+                    const row = itemTable[item.id] ?? {};
+                    return (
+                        <div key={`${item.id}-${index}`} className="flex items-center gap-2 text-sm">
+                            <img
+                                alt=""
+                                className="size-5 rounded object-contain"
+                                decoding="async"
+                                loading="lazy"
+                                src={client.dataSource.resolveImageUrl(`/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig/${item.id}.png`)}
+                                onError={event => {
+                                    event.currentTarget.style.display = 'none';
+                                }}
+                            />
+                            <span className="min-w-0 flex-1 truncate">{text(row.name, item.id)}</span>
+                            <span className="shrink-0 tabular-nums">×{item.count}</span>
+                        </div>
+                    );
+                })}
             </Card.Content>
             {recipe.durationMs > 0 ? (
                 <Card.Footer className="text-xs text-muted">
@@ -158,14 +162,14 @@ function ItemDetailView({ item, detail }: { item: ItemSummary; detail: ItemDetai
                         {incomingRecipes.length > 0 ? (
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {incomingRecipes.map(recipe => (
-                                    <CraftRecipeCard key={recipe.recipeId} recipe={recipe} isOutgoing={false} />
+                                    <CraftRecipeCard key={recipe.recipeId} recipe={recipe} isOutgoing={false} itemTable={detail.itemTable} />
                                 ))}
                             </div>
                         ) : null}
                         {outgoingRecipes.length > 0 ? (
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {outgoingRecipes.map(recipe => (
-                                    <CraftRecipeCard key={recipe.recipeId} recipe={recipe} isOutgoing={true} />
+                                    <CraftRecipeCard key={recipe.recipeId} recipe={recipe} isOutgoing={true} itemTable={detail.itemTable} />
                                 ))}
                             </div>
                         ) : null}

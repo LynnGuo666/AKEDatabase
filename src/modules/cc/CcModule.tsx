@@ -78,17 +78,14 @@ function CcDetailView({ season, tags }: { season: CcSeason; tags: CcTag[] }) {
                             const isLocked = tag.lockIds?.some(id => selectedTags.has(id)) ||
                                 tags.some(t => t.conflictId === tag.tagId && selectedTags.has(t.tagId));
                             return (
-                                <button
+                                <Button
                                     key={tag.tagId}
-                                    type="button"
-                                    disabled={isLocked && !isSelected}
-                                    onClick={() => toggleTag(tag.tagId)}
-                                    className={`rounded-medium border p-3 text-left text-sm transition-colors ${
-                                        isSelected
-                                            ? 'border-accent bg-accent/10'
-                                            : isLocked
-                                              ? 'border-border opacity-40'
-                                              : 'border-border hover:bg-surface-hover'
+                                    variant={isSelected ? 'primary' : 'tertiary'}
+                                    fullWidth
+                                    isDisabled={isLocked && !isSelected}
+                                    onPress={() => toggleTag(tag.tagId)}
+                                    className={`h-auto flex-col items-start gap-1 p-3 text-left text-sm ${
+                                        isLocked && !isSelected ? 'opacity-40' : ''
                                     }`}
                                 >
                                     <div className="flex items-center justify-between gap-2">
@@ -102,7 +99,7 @@ function CcDetailView({ season, tags }: { season: CcSeason; tags: CcTag[] }) {
                                             <PlaceholderText desc={tag.description} valueMap={tag.valueMap ?? {}} />
                                         </p>
                                     ) : null}
-                                </button>
+                                </Button>
                             );
                         })}
                     </div>

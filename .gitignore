@@ -24,4 +24,5 @@ tools/
 logs
 node_modules/
 dist/
+*.tsbuildinfo
 *.local

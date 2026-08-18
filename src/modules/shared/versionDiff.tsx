@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Disclosure } from '@heroui/react';
 import { useI18n } from '../../i18n/context';
 
 /**
@@ -127,6 +128,7 @@ export function VersionDiff({ current, baseline, baseVersion, open = true }: Ver
     const currentRef = useRef<HTMLDivElement>(null);
     const baselineRef = useRef<HTMLDivElement>(null);
     const [result, setResult] = useState<TokenDiffResult | null>(null);
+    const [isDiffOpen, setDiffOpen] = useState(open);
 
     useEffect(() => {
         if (!currentRef.current || !baselineRef.current) return;
@@ -143,13 +145,21 @@ export function VersionDiff({ current, baseline, baseVersion, open = true }: Ver
 
     return (
         <div>
-            <details className="ake-version-diff rounded-medium border border-warning/40 bg-warning/5" open={open}>
-                <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm">
-                    <strong>{t('versionDiff.detailTitle', { version: shortBase }, `字段差异 · 相比 ${shortBase}`)}</strong>
-                    <span className="text-xs text-muted">
-                        {t('versionDiff.changeCount', { count: result.changes.length }, `${result.changes.length} 处变更`)}
-                    </span>
-                </summary>
+            <Disclosure
+                isExpanded={isDiffOpen}
+                onExpandedChange={setDiffOpen}
+                className="ake-version-diff rounded-medium border border-warning/40 bg-warning/5"
+            >
+                <Disclosure.Heading>
+                    <Disclosure.Trigger className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm">
+                        <Disclosure.Indicator />
+                        <strong>{t('versionDiff.detailTitle', { version: shortBase }, `字段差异 · 相比 ${shortBase}`)}</strong>
+                        <span className="text-xs text-muted">
+                            {t('versionDiff.changeCount', { count: result.changes.length }, `${result.changes.length} 处变更`)}
+                        </span>
+                    </Disclosure.Trigger>
+                </Disclosure.Heading>
+                <Disclosure.Content>
                 <div className="max-h-72 space-y-0.5 overflow-y-auto px-3 pb-2 text-sm">
                     {result.changes.map((change, index) => (
                         <div key={index} className={change.kind === 'removed' ? 'text-danger' : 'text-success'}>
@@ -161,7 +171,8 @@ export function VersionDiff({ current, baseline, baseVersion, open = true }: Ver
                         <p className="pt-1 text-xs text-muted">{t('versionDiff.truncated', undefined, '差异过多，仅显示前 500 项。')}</p>
                     ) : null}
                 </div>
-            </details>
+                </Disclosure.Content>
+            </Disclosure>
 
             <div ref={currentRef}>{current}</div>
 
